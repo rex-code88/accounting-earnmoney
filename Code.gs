@@ -22,7 +22,7 @@ function include(filename) {
 //  工作表初始化
 // ------------------------------------------------------------
 const SHEET_NAME = '記帳記錄';
-const HEADERS   = ['日期', '分類', '金額', '備註', '建立時間'];
+const HEADERS   = ['日期', '分類', '金額', '備註', '建立時間', '子分類'];
 
 function getSheet() {
   const ss    = SpreadsheetApp.getActiveSpreadsheet();
@@ -57,7 +57,8 @@ function addExpense(data) {
       data.category,
       parseFloat(data.amount),
       data.notes || '',
-      now
+      now,
+      data.subCategory || ''
     ]);
     return { success: true };
   } catch (e) {
@@ -76,11 +77,12 @@ function getAllExpenses() {
 
     return data.slice(1)
       .map((row, i) => ({
-        rowIndex : i + 2,           // 實際工作表列號（1-indexed，含標題）
-        date     : row[0] ? Utilities.formatDate(new Date(row[0]), Session.getScriptTimeZone(), 'yyyy-MM-dd') : '',
-        category : row[1] || '',
-        amount   : parseFloat(row[2]) || 0,
-        notes    : row[3] || ''
+        rowIndex    : i + 2,           // 實際工作表列號（1-indexed，含標題）
+        date        : row[0] ? Utilities.formatDate(new Date(row[0]), Session.getScriptTimeZone(), 'yyyy-MM-dd') : '',
+        category    : row[1] || '',
+        amount      : parseFloat(row[2]) || 0,
+        notes       : row[3] || '',
+        subCategory : row[5] || ''    // 第6欄，舊資料為空字串
       }))
       .filter(r => r.date !== '');
   } catch (e) {

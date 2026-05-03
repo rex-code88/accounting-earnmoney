@@ -117,6 +117,42 @@
   .cat-pill[data-cat="行"].active   { background: var(--cat-trans); }
   .cat-pill[data-cat="其他"].active { background: var(--cat-other); }
 
+  /* Sub-category section */
+  .subcat-section {
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height .3s ease, opacity .25s ease, margin .3s ease;
+    margin-bottom: 0;
+  }
+  .subcat-section.show {
+    max-height: 120px;
+    opacity: 1;
+    margin-bottom: 14px;
+  }
+  .subcat-label {
+    font-size: .75rem; font-weight: 600; color: var(--cat-food);
+    margin-bottom: 6px; display: flex; align-items: center; gap: 5px;
+  }
+  .subcat-label::before {
+    content: ''; display: inline-block; width: 3px; height: 13px;
+    background: var(--cat-food); border-radius: 2px;
+  }
+  .subcat-pill {
+    border: 1.5px solid #ffcdd2; border-radius: 999px;
+    padding: 5px 12px; font-size: .8rem; cursor: pointer;
+    background: #fff5f5; font-weight: 600; transition: all .15s;
+    user-select: none; color: #c62828;
+  }
+  .subcat-pill.active {
+    background: var(--cat-food); border-color: transparent; color: #fff;
+  }
+  .subcat-tag {
+    display: inline-block; background: #ffebee; color: #c62828;
+    border-radius: 4px; padding: 1px 7px; font-size: .7rem;
+    font-weight: 700; margin-right: 4px; vertical-align: middle;
+  }
+
   /* ── Buttons ── */
   .btn {
     width: 100%; padding: 13px; border: none; border-radius: 12px;
@@ -265,6 +301,19 @@
       <input type="hidden" id="selectedCat" value="食">
     </div>
 
+    <!-- 子分類（僅「食」顯示） -->
+    <div id="subcatSection" class="subcat-section show">
+      <div class="subcat-label">食的子分類</div>
+      <div class="cat-pills" style="margin-bottom:0">
+        <div class="subcat-pill active" data-subcat="早餐">🌅 早餐</div>
+        <div class="subcat-pill" data-subcat="午餐">☀️ 午餐</div>
+        <div class="subcat-pill" data-subcat="晚餐">🌙 晚餐</div>
+        <div class="subcat-pill" data-subcat="下午茶">☕ 下午茶</div>
+        <div class="subcat-pill" data-subcat="保健食品">💊 保健食品</div>
+      </div>
+      <input type="hidden" id="selectedSubcat" value="早餐">
+    </div>
+
     <div class="form-group">
       <label for="amount">金額（元）</label>
       <input type="number" id="amount" placeholder="0" min="0" step="1" inputmode="decimal">
@@ -376,12 +425,31 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('expDate').value = today;
   document.getElementById('headerDate').textContent = formatDateLabel(today);
 
-  // 類別 pill 點擊
+  // 大分類 pill 點擊
   document.querySelectorAll('.cat-pill').forEach(pill => {
     pill.addEventListener('click', () => {
       document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
       pill.classList.add('active');
-      document.getElementById('selectedCat').value = pill.dataset.cat;
+      const cat = pill.dataset.cat;
+      document.getElementById('selectedCat').value = cat;
+      // 僅「食」顯示子分類區塊
+      const section = document.getElementById('subcatSection');
+      section.classList.toggle('show', cat === '食');
+      if (cat !== '食') {
+        document.getElementById('selectedSubcat').value = '';
+      } else {
+        const activeSub = document.querySelector('.subcat-pill.active');
+        document.getElementById('selectedSubcat').value = activeSub ? activeSub.dataset.subcat : '早餐';
+      }
+    });
+  });
+
+  // 子分類 pill 點擊
+  document.querySelectorAll('.subcat-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.subcat-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      document.getElementById('selectedSubcat').value = pill.dataset.subcat;
     });
   });
 
@@ -412,10 +480,11 @@ function submitExpense() {
   const amount = parseFloat(document.getElementById('amount').value);
   if (!amount || amount <= 0) { showToast('請輸入有效金額'); return; }
   const data = {
-    date    : document.getElementById('expDate').value || todayStr(),
-    category: document.getElementById('selectedCat').value,
-    amount  : amount,
-    notes   : document.getElementById('notes').value.trim()
+    date       : document.getElementById('expDate').value || todayStr(),
+    category   : document.getElementById('selectedCat').value,
+    subCategory: document.getElementById('selectedSubcat').value,
+    amount     : amount,
+    notes      : document.getElementById('notes').value.trim()
   };
   const btn = document.getElementById('submitBtn');
   btn.disabled = true;
@@ -505,7 +574,10 @@ function renderHistory() {
     <div class="expense-item">
       <div class="cat-badge ${e.category}">${e.category}</div>
       <div class="expense-info">
-        <div class="expense-notes">${escHtml(e.notes) || '<span style="color:var(--muted)">（無備註）</span>'}</div>
+        <div class="expense-notes">
+          ${e.subCategory ? `<span class="subcat-tag">${e.subCategory}</span>` : ''}
+          ${escHtml(e.notes) || '<span style="color:var(--muted)">（無備註）</span>'}
+        </div>
         <div class="expense-date">${e.date}</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">

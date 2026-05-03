@@ -22,7 +22,7 @@ function include(filename) {
 //  工作表初始化
 // ------------------------------------------------------------
 const SHEET_NAME = '記帳記錄';
-const HEADERS   = ['日期', '分類', '金額', '備註', '建立時間', '子分類'];
+const HEADERS   = ['日期', '分類', '子分類', '金額', '備註', '建立時間'];
 
 function getSheet() {
   const ss    = SpreadsheetApp.getActiveSpreadsheet();
@@ -36,11 +36,12 @@ function getSheet() {
     headerRange.setBackground('#1a237e');
     headerRange.setFontColor('#ffffff');
     headerRange.setFontWeight('bold');
-    sheet.setColumnWidth(1, 110);
-    sheet.setColumnWidth(2, 80);
-    sheet.setColumnWidth(3, 90);
-    sheet.setColumnWidth(4, 220);
-    sheet.setColumnWidth(5, 160);
+    sheet.setColumnWidth(1, 110);  // A 日期
+    sheet.setColumnWidth(2, 80);   // B 分類
+    sheet.setColumnWidth(3, 90);   // C 子分類
+    sheet.setColumnWidth(4, 90);   // D 金額
+    sheet.setColumnWidth(5, 220);  // E 備註
+    sheet.setColumnWidth(6, 160);  // F 建立時間
   }
   return sheet;
 }
@@ -55,10 +56,10 @@ function addExpense(data) {
     sheet.appendRow([
       data.date,
       data.category,
+      data.subCategory || '',
       parseFloat(data.amount),
       data.notes || '',
-      now,
-      data.subCategory || ''
+      now
     ]);
     return { success: true };
   } catch (e) {
@@ -80,9 +81,9 @@ function getAllExpenses() {
         rowIndex    : i + 2,           // 實際工作表列號（1-indexed，含標題）
         date        : row[0] ? Utilities.formatDate(new Date(row[0]), Session.getScriptTimeZone(), 'yyyy-MM-dd') : '',
         category    : row[1] || '',
-        amount      : parseFloat(row[2]) || 0,
-        notes       : row[3] || '',
-        subCategory : row[5] || ''    // 第6欄，舊資料為空字串
+        subCategory : row[2] || '',   // C欄，緊接分類後
+        amount      : parseFloat(row[3]) || 0,
+        notes       : row[4] || ''
       }))
       .filter(r => r.date !== '');
   } catch (e) {

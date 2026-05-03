@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>個人記帳本</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary:   #1a237e;
+    --primary-l: #3949ab;
+    --accent:    #f50057;
+    --bg:        #f0f2f5;
+    --card:      #ffffff;
+    --text:      #212121;
+    --muted:     #757575;
+    --border:    #e0e0e0;
+    --cat-food:  #ef5350;
+    --cat-cloth: #ab47bc;
+    --cat-home:  #42a5f5;
+    --cat-trans: #26a69a;
+    --cat-other: #ffa726;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 72px;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    background: var(--primary);
+    color: #fff;
+    padding: 16px 20px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .app-header h1 { font-size: 1.25rem; font-weight: 700; }
+  .header-subtitle { font-size: .75rem; opacity: .75; margin-top: 2px; }
+
+  /* ── Bottom Nav ── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    display: flex;
+    box-shadow: 0 -2px 8px rgba(0,0,0,.08);
+    z-index: 200;
+  }
+  .nav-btn {
+    flex: 1; border: none; background: transparent;
+    padding: 10px 4px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; font-size: .65rem; color: var(--muted);
+    transition: color .2s;
+  }
+  .nav-btn.active { color: var(--primary); }
+  .nav-btn svg { width: 24px; height: 24px; }
+  .nav-btn.active svg path,
+  .nav-btn.active svg circle,
+  .nav-btn.active svg rect,
+  .nav-btn.active svg polyline { stroke: var(--primary); }
+
+  /* ── Pages ── */
+  .page { display: none; padding: 16px; max-width: 640px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+  .card-title {
+    font-size: .8rem; font-weight: 700; letter-spacing: .05em;
+    color: var(--primary); text-transform: uppercase; margin-bottom: 14px;
+  }
+
+  /* ── Form ── */
+  .form-group { margin-bottom: 14px; }
+  label { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  input, select, textarea {
+    width: 100%; border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 10px 13px;
+    font-size: .95rem; color: var(--text);
+    font-family: inherit; background: #fafafa;
+    transition: border-color .2s, box-shadow .2s;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--primary-l);
+    box-shadow: 0 0 0 3px rgba(57,73,171,.15);
+    background: #fff;
+  }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* Category pills */
+  .cat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .cat-pill {
+    border: 2px solid var(--border); border-radius: 999px;
+    padding: 6px 14px; font-size: .85rem; cursor: pointer;
+    background: #fff; font-weight: 600; transition: all .15s;
+    user-select: none;
+  }
+  .cat-pill.active { color: #fff; border-color: transparent; }
+  .cat-pill[data-cat="食"].active   { background: var(--cat-food); }
+  .cat-pill[data-cat="衣"].active   { background: var(--cat-cloth); }
+  .cat-pill[data-cat="住"].active   { background: var(--cat-home); }
+  .cat-pill[data-cat="行"].active   { background: var(--cat-trans); }
+  .cat-pill[data-cat="其他"].active { background: var(--cat-other); }
+
+  /* ── Buttons ── */
+  .btn {
+    width: 100%; padding: 13px; border: none; border-radius: 12px;
+    font-size: 1rem; font-weight: 700; cursor: pointer;
+    transition: opacity .2s, transform .1s; letter-spacing: .04em;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-danger  { background: #ffebee; color: #c62828; font-size: .8rem;
+                 padding: 5px 11px; width: auto; border-radius: 8px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #323232; color: #fff; padding: 10px 22px; border-radius: 24px;
+    font-size: .9rem; opacity: 0; transition: all .3s; pointer-events: none; z-index: 999;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Loading overlay ── */
+  #loading {
+    position: fixed; inset: 0; background: rgba(255,255,255,.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 500; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  #loading.show { opacity: 1; pointer-events: all; }
+  .spinner {
+    width: 40px; height: 40px; border: 4px solid var(--border);
+    border-top-color: var(--primary); border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Summary strip ── */
+  .summary-strip {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px; margin-bottom: 14px;
+  }
+  .summary-item {
+    background: var(--card); border-radius: 12px; padding: 14px 12px;
+    text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.07);
+  }
+  .summary-num  { font-size: 1.3rem; font-weight: 800; color: var(--primary); }
+  .summary-lbl  { font-size: .7rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── Expense list ── */
+  .expense-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .expense-item:last-child { border-bottom: none; }
+  .cat-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; font-weight: 800; color: #fff; flex-shrink: 0;
+  }
+  .cat-badge.食   { background: var(--cat-food); }
+  .cat-badge.衣   { background: var(--cat-cloth); }
+  .cat-badge.住   { background: var(--cat-home); }
+  .cat-badge.行   { background: var(--cat-trans); }
+  .cat-badge.其他 { background: var(--cat-other); }
+  .expense-info { flex: 1; min-width: 0; }
+  .expense-notes { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .expense-date  { font-size: .72rem; color: var(--muted); }
+  .expense-amount { font-size: 1.05rem; font-weight: 800; color: var(--text); flex-shrink: 0; }
+
+  /* ── Period selector ── */
+  .period-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .period-row select { flex: 1; min-width: 120px; }
+
+  /* ── Chart container ── */
+  .chart-wrap { position: relative; height: 240px; }
+
+  /* ── Compare table ── */
+  .compare-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .compare-table th, .compare-table td {
+    padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border);
+  }
+  .compare-table th:first-child, .compare-table td:first-child { text-align: left; }
+  .compare-table th { background: #f5f5f5; font-weight: 700; color: var(--primary); }
+  .compare-table tr:last-child td { font-weight: 800; border-top: 2px solid var(--primary); }
+
+  /* ── Month filter ── */
+  .filter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .filter-row select { flex: 1; }
+  .badge-count {
+    background: var(--primary); color: #fff;
+    border-radius: 999px; padding: 2px 9px; font-size: .72rem; font-weight: 700;
+  }
+  .empty-hint { text-align: center; color: var(--muted); padding: 30px 0; font-size: .9rem; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="app-header">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+    <rect x="2" y="5" width="20" height="14" rx="3" stroke="#fff" stroke-width="2"/>
+    <path d="M2 10h20" stroke="#fff" stroke-width="2"/>
+    <circle cx="6" cy="15" r="1.2" fill="#fff"/>
+  </svg>
+  <div>
+    <h1>個人記帳本</h1>
+    <div class="header-subtitle" id="headerDate"></div>
+  </div>
+</header>
+
+<!-- Loading -->
+<div id="loading"><div class="spinner"></div></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ══════════════ 記帳頁 ══════════════ -->
+<section id="page-add" class="page active">
+
+  <div class="summary-strip" id="todaySummary">
+    <div class="summary-item">
+      <div class="summary-num" id="todayTotal">-</div>
+      <div class="summary-lbl">今日支出</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-num" id="monthTotal">-</div>
+      <div class="summary-lbl">本月累計</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-num" id="monthCount">-</div>
+      <div class="summary-lbl">本月筆數</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">新增支出</div>
+
+    <div class="form-group">
+      <label>分類</label>
+      <div class="cat-pills">
+        <div class="cat-pill active" data-cat="食">🍜 食</div>
+        <div class="cat-pill" data-cat="衣">👕 衣</div>
+        <div class="cat-pill" data-cat="住">🏠 住</div>
+        <div class="cat-pill" data-cat="行">🚗 行</div>
+        <div class="cat-pill" data-cat="其他">📦 其他</div>
+      </div>
+      <input type="hidden" id="selectedCat" value="食">
+    </div>
+
+    <div class="form-group">
+      <label for="amount">金額（元）</label>
+      <input type="number" id="amount" placeholder="0" min="0" step="1" inputmode="decimal">
+    </div>
+
+    <div class="form-group">
+      <label for="expDate">日期</label>
+      <input type="date" id="expDate">
+    </div>
+
+    <div class="form-group">
+      <label for="notes">備註（選填）</label>
+      <textarea id="notes" placeholder="例：午餐便當、加油費…"></textarea>
+    </div>
+
+    <button class="btn btn-primary" id="submitBtn" onclick="submitExpense()">記帳</button>
+  </div>
+</section>
+
+<!-- ══════════════ 歷史頁 ══════════════ -->
+<section id="page-history" class="page">
+  <div class="card">
+    <div class="card-title">歷史記錄</div>
+    <div class="filter-row">
+      <select id="historyMonth" onchange="renderHistory()"></select>
+      <span class="badge-count" id="historyCount">0</span>
+    </div>
+    <div id="historyList"><div class="empty-hint">載入中…</div></div>
+  </div>
+</section>
+
+<!-- ══════════════ 分析頁 ══════════════ -->
+<section id="page-analysis" class="page">
+
+  <!-- 月份選擇 -->
+  <div class="card" style="padding:14px 18px">
+    <div class="filter-row">
+      <label style="margin:0;white-space:nowrap">分析月份</label>
+      <select id="analysisMonth" onchange="renderAnalysis()"></select>
+    </div>
+  </div>
+
+  <!-- 分類圓餅圖 -->
+  <div class="card">
+    <div class="card-title">分類佔比</div>
+    <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+  </div>
+
+  <!-- 近6個月趨勢 -->
+  <div class="card">
+    <div class="card-title">近 6 個月趨勢</div>
+    <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+  </div>
+
+  <!-- 多期比較 -->
+  <div class="card">
+    <div class="card-title">多期比較</div>
+    <div class="period-row" style="margin-bottom:12px">
+      <select id="cmpA"></select>
+      <span style="color:var(--muted);font-size:.85rem">vs</span>
+      <select id="cmpB"></select>
+      <button class="btn btn-primary" style="width:auto;padding:8px 16px;font-size:.85rem" onclick="renderCompare()">比較</button>
+    </div>
+    <div id="compareResult"></div>
+  </div>
+
+</section>
+
+<!-- ══════════════ Bottom Nav ══════════════ -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchPage('add',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#9e9e9e" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+    </svg>
+    記帳
+  </button>
+  <button class="nav-btn" onclick="switchPage('history',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#9e9e9e" stroke-width="2" stroke-linecap="round">
+      <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+      <rect x="9" y="3" width="6" height="4" rx="1"/>
+      <path d="M9 12h6M9 16h4"/>
+    </svg>
+    記錄
+  </button>
+  <button class="nav-btn" onclick="switchPage('analysis',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#9e9e9e" stroke-width="2" stroke-linecap="round">
+      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+    </svg>
+    分析
+  </button>
+</nav>
+
+<script>
+// ─── 常數 ───────────────────────────────────────────────────
+const CATS = ['食','衣','住','行','其他'];
+const CAT_COLORS = {
+  '食':'#ef5350','衣':'#ab47bc','住':'#42a5f5','行':'#26a69a','其他':'#ffa726'
+};
+
+// ─── 全域資料快取 ────────────────────────────────────────────
+let allExpenses = [];      // 所有紀錄
+let pieChartInst = null;
+let barChartInst = null;
+
+// ─── 初始化 ──────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // 設定今天日期
+  const today = todayStr();
+  document.getElementById('expDate').value = today;
+  document.getElementById('headerDate').textContent = formatDateLabel(today);
+
+  // 類別 pill 點擊
+  document.querySelectorAll('.cat-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      document.getElementById('selectedCat').value = pill.dataset.cat;
+    });
+  });
+
+  loadAll();
+});
+
+// ─── 載入所有資料 ─────────────────────────────────────────────
+function loadAll() {
+  showLoading(true);
+  google.script.run
+    .withSuccessHandler(data => {
+      allExpenses = data || [];
+      updateSummaryStrip();
+      populateMonthSelectors();
+      renderHistory();
+      renderAnalysis();
+      showLoading(false);
+    })
+    .withFailureHandler(err => {
+      showToast('載入失敗：' + err.message);
+      showLoading(false);
+    })
+    .getAllExpenses();
+}
+
+// ─── 新增支出 ────────────────────────────────────────────────
+function submitExpense() {
+  const amount = parseFloat(document.getElementById('amount').value);
+  if (!amount || amount <= 0) { showToast('請輸入有效金額'); return; }
+  const data = {
+    date    : document.getElementById('expDate').value || todayStr(),
+    category: document.getElementById('selectedCat').value,
+    amount  : amount,
+    notes   : document.getElementById('notes').value.trim()
+  };
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  showLoading(true);
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res.success) {
+        document.getElementById('amount').value = '';
+        document.getElementById('notes').value  = '';
+        showToast('✅ 記帳成功！');
+        loadAll();
+      } else {
+        showToast('錯誤：' + res.error);
+        showLoading(false);
+      }
+      btn.disabled = false;
+    })
+    .withFailureHandler(err => {
+      showToast('失敗：' + err.message);
+      btn.disabled = false;
+      showLoading(false);
+    })
+    .addExpense(data);
+}
+
+// ─── 刪除支出 ────────────────────────────────────────────────
+function deleteExpense(rowIndex) {
+  if (!confirm('確定要刪除這筆記錄？')) return;
+  showLoading(true);
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res.success) { showToast('已刪除'); loadAll(); }
+      else { showToast('刪除失敗'); showLoading(false); }
+    })
+    .withFailureHandler(err => {
+      showToast('失敗：' + err.message);
+      showLoading(false);
+    })
+    .deleteExpense(rowIndex);
+}
+
+// ─── 今日 / 本月摘要 ──────────────────────────────────────────
+function updateSummaryStrip() {
+  const today = todayStr();
+  const ym    = today.slice(0, 7);
+  const todayAmt  = allExpenses.filter(e => e.date === today).reduce((s,e) => s+e.amount, 0);
+  const monthAmt  = allExpenses.filter(e => e.date.startsWith(ym)).reduce((s,e) => s+e.amount, 0);
+  const monthCnt  = allExpenses.filter(e => e.date.startsWith(ym)).length;
+  document.getElementById('todayTotal').textContent  = fmtAmt(todayAmt);
+  document.getElementById('monthTotal').textContent  = fmtAmt(monthAmt);
+  document.getElementById('monthCount').textContent  = monthCnt;
+}
+
+// ─── 月份選單 ────────────────────────────────────────────────
+function populateMonthSelectors() {
+  const months = getAvailableMonths();
+  const selectors = ['historyMonth','analysisMonth','cmpA','cmpB'];
+  selectors.forEach(id => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = months.map(m => `<option value="${m}">${m}</option>`).join('');
+    if (cur && months.includes(cur)) sel.value = cur;
+  });
+  // cmpB 預設選上個月
+  if (months.length >= 2) document.getElementById('cmpB').value = months[1];
+}
+
+function getAvailableMonths() {
+  const set = new Set(allExpenses.map(e => e.date.slice(0, 7)));
+  // 確保包含本月
+  set.add(todayStr().slice(0, 7));
+  return Array.from(set).sort((a,b) => b.localeCompare(a));
+}
+
+// ─── 歷史頁 ──────────────────────────────────────────────────
+function renderHistory() {
+  const ym   = document.getElementById('historyMonth').value;
+  const list = allExpenses.filter(e => e.date.startsWith(ym))
+                          .sort((a,b) => b.date.localeCompare(a.date));
+  document.getElementById('historyCount').textContent = list.length;
+  const el = document.getElementById('historyList');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-hint">這個月還沒有記帳紀錄</div>';
+    return;
+  }
+  el.innerHTML = list.map(e => `
+    <div class="expense-item">
+      <div class="cat-badge ${e.category}">${e.category}</div>
+      <div class="expense-info">
+        <div class="expense-notes">${escHtml(e.notes) || '<span style="color:var(--muted)">（無備註）</span>'}</div>
+        <div class="expense-date">${e.date}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="expense-amount">$${fmtAmt(e.amount)}</div>
+        <button class="btn btn-danger" onclick="deleteExpense(${e.rowIndex})">刪除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── 分析頁 ──────────────────────────────────────────────────
+function renderAnalysis() {
+  const ym   = document.getElementById('analysisMonth').value;
+  const list = allExpenses.filter(e => e.date.startsWith(ym));
+  renderPie(list);
+  renderBar();
+}
+
+function renderPie(list) {
+  const totals = {};
+  CATS.forEach(c => totals[c] = 0);
+  list.forEach(e => { totals[e.category] = (totals[e.category] || 0) + e.amount; });
+  const labels = CATS.filter(c => totals[c] > 0);
+  const values = labels.map(c => totals[c]);
+  const colors = labels.map(c => CAT_COLORS[c]);
+
+  if (pieChartInst) pieChartInst.destroy();
+  pieChartInst = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{ data: values, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 13 }, padding: 14 } },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.label}  $${fmtAmt(ctx.raw)}  (${((ctx.raw / ctx.chart.data.datasets[0].data.reduce((a,b)=>a+b,0))*100).toFixed(1)}%)`
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderBar() {
+  const months  = getLast6Months();
+  const datasets = CATS.map(cat => ({
+    label: cat,
+    data : months.map(m => {
+      return allExpenses.filter(e => e.date.startsWith(m) && e.category === cat)
+                        .reduce((s,e) => s+e.amount, 0);
+    }),
+    backgroundColor: CAT_COLORS[cat],
+    borderRadius: 4, borderSkipped: false
+  }));
+
+  if (barChartInst) barChartInst.destroy();
+  barChartInst = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: { labels: months.map(m => m.slice(5) + '月'), datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 10 } } },
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, ticks: { callback: v => '$' + fmtAmt(v) } }
+      }
+    }
+  });
+}
+
+function getLast6Months() {
+  const result = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    result.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);
+  }
+  return result;
+}
+
+// ─── 多期比較 ────────────────────────────────────────────────
+function renderCompare() {
+  const mA = document.getElementById('cmpA').value;
+  const mB = document.getElementById('cmpB').value;
+  if (mA === mB) { showToast('請選擇不同月份'); return; }
+
+  const el = document.getElementById('compareResult');
+  const totA = {}, totB = {};
+  CATS.forEach(c => { totA[c] = 0; totB[c] = 0; });
+  allExpenses.filter(e => e.date.startsWith(mA)).forEach(e => totA[e.category] = (totA[e.category]||0) + e.amount);
+  allExpenses.filter(e => e.date.startsWith(mB)).forEach(e => totB[e.category] = (totB[e.category]||0) + e.amount);
+  const sumA = Object.values(totA).reduce((a,b)=>a+b,0);
+  const sumB = Object.values(totB).reduce((a,b)=>a+b,0);
+
+  const rows = CATS.map(c => {
+    const diff = totA[c] - totB[c];
+    const arrow = diff > 0 ? `<span style="color:#c62828">▲ $${fmtAmt(diff)}</span>`
+                : diff < 0 ? `<span style="color:#2e7d32">▼ $${fmtAmt(-diff)}</span>`
+                : `<span style="color:var(--muted)">─</span>`;
+    return `<tr>
+      <td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${CAT_COLORS[c]};margin-right:6px"></span>${c}</td>
+      <td>$${fmtAmt(totA[c])}</td>
+      <td>$${fmtAmt(totB[c])}</td>
+      <td>${arrow}</td>
+    </tr>`;
+  }).join('');
+
+  const totalDiff = sumA - sumB;
+  const totalArrow = totalDiff > 0 ? `<span style="color:#c62828">▲ $${fmtAmt(totalDiff)}</span>`
+                   : totalDiff < 0 ? `<span style="color:#2e7d32">▼ $${fmtAmt(-totalDiff)}</span>`
+                   : `<span style="color:var(--muted)">─</span>`;
+
+  el.innerHTML = `
+    <table class="compare-table">
+      <thead><tr><th>分類</th><th>${mA}</th><th>${mB}</th><th>差異</th></tr></thead>
+      <tbody>
+        ${rows}
+        <tr><td>合計</td><td>$${fmtAmt(sumA)}</td><td>$${fmtAmt(sumB)}</td><td>${totalArrow}</td></tr>
+      </tbody>
+    </table>`;
+}
+
+// ─── 頁面切換 ────────────────────────────────────────────────
+function switchPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'analysis') renderAnalysis();
+}
+
+// ─── 工具函式 ────────────────────────────────────────────────
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+function fmtAmt(n) {
+  return Number(n).toLocaleString('zh-TW', { maximumFractionDigits: 0 });
+}
+function formatDateLabel(d) {
+  const days = ['日','一','二','三','四','五','六'];
+  const dt   = new Date(d + 'T00:00:00');
+  return `${d}  星期${days[dt.getDay()]}`;
+}
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function showLoading(on) {
+  document.getElementById('loading').classList.toggle('show', on);
+}
+</script>
+</body>
+</html>

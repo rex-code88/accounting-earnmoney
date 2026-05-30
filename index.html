@@ -584,7 +584,7 @@
 <section id="page-budget" class="page">
   <div class="card">
     <div class="card-title">月預算設定</div>
-    <p class="hint-text">為各分類設定當月預計花費（選填）。留空表示不設預算。</p>
+    <p class="hint-text">可設定<strong>本月起至未來三個月</strong>的各分類預算（選填）。留空表示不設預算。</p>
     <div class="filter-row">
       <select id="budgetMonth" onchange="loadBudgetForm()"></select>
     </div>
@@ -848,7 +848,7 @@ function updateSummaryStrip() {
 
 function populateMonthSelectors() {
   const months = getAvailableMonths();
-  ['historyMonth','analysisMonth','cmpA','cmpB','budgetMonth'].forEach(id => {
+  ['historyMonth','analysisMonth','cmpA','cmpB'].forEach(id => {
     const sel = document.getElementById(id);
     if (!sel) return;
     const cur = sel.value;
@@ -856,6 +856,44 @@ function populateMonthSelectors() {
     if (cur && months.includes(cur)) sel.value = cur;
   });
   if (months.length >= 2) document.getElementById('cmpB').value = months[1];
+
+  const budgetMonths = getBudgetSelectableMonths();
+  const budgetSel = document.getElementById('budgetMonth');
+  if (budgetSel) {
+    const cur = budgetSel.value;
+    budgetSel.innerHTML = budgetMonths.map(m =>
+      `<option value="${m}">${formatBudgetMonthLabel(m)}</option>`
+    ).join('');
+    if (cur && budgetMonths.includes(cur)) budgetSel.value = cur;
+  }
+}
+
+/** 本月 + 未來三個月，並保留有紀錄或已設預算的過往月份 */
+function getBudgetSelectableMonths() {
+  const set = new Set(getAvailableMonths());
+  const now = new Date();
+  for (let i = 0; i <= 3; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    set.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  }
+  return Array.from(set).sort((a, b) => b.localeCompare(a));
+}
+
+function formatBudgetMonthLabel(ym) {
+  const cur = todayStr().slice(0, 7);
+  if (ym === cur) return ym + '（本月）';
+  const [y, m] = ym.split('-').map(Number);
+  const [cy, cm] = cur.split('-').map(Number);
+  const diff = (y - cy) * 12 + (m - cm);
+  if (diff === 1) return ym + '（下月）';
+  if (diff === 2) return ym + '（下下月）';
+  if (diff === 3) return ym + '（+3 個月）';
+  if (diff > 0) return ym + '（預先設定）';
+  return ym;
+}
+
+function isFutureMonth(ym) {
+  return ym > todayStr().slice(0, 7);
 }
 
 function getAvailableMonths() {
@@ -922,19 +960,25 @@ function renderBudgetProgress(month) {
   const list = allExpenses.filter(e => e.date.startsWith(month));
   const spent = getSpentByCategory(list);
   const hasBudget = CATS.some(c => allBudgets[c] > 0);
+  const future = isFutureMonth(month);
 
   if (!hasBudget) {
     el.innerHTML = '<div class="empty-hint">尚未設定預算，可在上方輸入各分類預算</div>';
     return;
   }
 
-  el.innerHTML = CATS.filter(c => allBudgets[c] > 0).map(cat => {
+  const futureNote = future
+    ? '<p class="hint-text" style="margin-bottom:12px">此月份尚未到來，以下為預先設定的預算。</p>'
+    : '';
+
+  el.innerHTML = futureNote + CATS.filter(c => allBudgets[c] > 0).map(cat => {
     const budget = allBudgets[cat];
     const used   = spent[cat] || 0;
-    const pct    = Math.min((used / budget) * 100, 100);
-    const over   = used > budget;
-    const warn   = !over && pct >= 80;
+    const pct    = budget > 0 ? Math.min((used / budget) * 100, 100) : 0;
+    const over   = !future && used > budget;
+    const warn   = !future && !over && pct >= 80;
     const barCls = over ? 'over' : (warn ? 'warn' : '');
+    const pctLabel = future ? '預設' : Math.round((used / budget) * 100) + '%';
     return `
       <div class="budget-row" style="flex-direction:column;align-items:stretch;padding:12px 0">
         <div style="display:flex;align-items:center;gap:10px">
@@ -947,7 +991,7 @@ function renderBudgetProgress(month) {
             </div>
           </div>
           <div style="font-size:.85rem;font-weight:700;color:${over ? 'var(--danger)' : 'var(--gold-l)'}">
-            ${Math.round((used/budget)*100)}%
+            ${pctLabel}
           </div>
         </div>
         <div class="budget-progress-wrap">

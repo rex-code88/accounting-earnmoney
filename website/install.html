@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一鍵安裝 · 個人記帳本</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black:#000; --gold:#d4af37; --gold-l:#f0d875; --text:#f5f0e6; --muted:#8a8278;
+    --border:rgba(201,162,39,0.28);
+    --font-serif:'Cormorant Garamond','Noto Serif TC',serif;
+    --font-sans:'Noto Sans TC',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font-sans);background:var(--black);color:var(--text);min-height:100vh;padding:20px}
+  .wrap{max-width:560px;margin:0 auto;text-align:center;padding-top:40px}
+  .badge{display:inline-block;font-family:var(--font-serif);font-size:.62rem;letter-spacing:.18em;
+    color:var(--black);background:linear-gradient(135deg,var(--gold-l),var(--gold));padding:6px 14px;border-radius:999px;margin-bottom:20px}
+  h1{font-family:var(--font-serif);font-size:2rem;
+    background:linear-gradient(180deg,#f5e6a8,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px}
+  .lead{color:var(--muted);font-size:.9rem;line-height:1.7;margin-bottom:32px}
+  .install-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    width:100%;max-width:360px;padding:18px 28px;border:none;border-radius:999px;
+    font-family:var(--font-serif);font-size:1.15rem;font-weight:700;letter-spacing:.08em;
+    background:linear-gradient(135deg,var(--gold-l),var(--gold),#a8862a);color:var(--black);
+    cursor:pointer;text-decoration:none;box-shadow:0 6px 28px rgba(201,162,39,.35);
+    transition:transform .15s,box-shadow .2s;
+  }
+  .install-btn:hover{transform:scale(1.02);box-shadow:0 8px 36px rgba(201,162,39,.45)}
+  .install-btn:active{transform:scale(.98)}
+  .steps{text-align:left;margin-top:40px;background:rgba(8,8,8,.9);border:1px solid var(--border);border-radius:4px;padding:22px}
+  .steps h3{font-family:var(--font-serif);font-size:.75rem;letter-spacing:.12em;color:var(--gold);margin-bottom:16px}
+  .step{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(201,162,39,.1)}
+  .step:last-child{border-bottom:none}
+  .num{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--gold);color:var(--black);
+    font-family:var(--font-serif);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+  .step p{font-size:.82rem;color:var(--muted);line-height:1.55}
+  .step strong{color:var(--text)}
+  .warn{margin-top:24px;padding:14px;background:rgba(201,162,39,.08);border-left:3px solid var(--gold);
+    font-size:.78rem;color:var(--muted);text-align:left;line-height:1.6}
+  .back{display:inline-block;margin-top:28px;color:var(--gold-l);font-size:.85rem;text-decoration:none}
+  .unset{color:#f87171;font-size:.8rem;margin-top:16px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="badge">ONE-CLICK INSTALL</div>
+  <h1>一鍵安裝記帳本</h1>
+  <p class="lead">
+    點一下即可複製專屬 Google 試算表（含完整程式）。<br>
+    資料保存在你的 Google 帳號，約 2 分鐘完成部署。
+  </p>
+
+  <a class="install-btn" id="installBtn" href="#" target="_blank" rel="noopener">
+    ⚡ 一鍵建立我的記帳本
+  </a>
+  <p class="unset" id="unsetWarn">⚠️ 管理者尚未設定範本連結，請聯絡分享者。</p>
+
+  <div class="steps">
+    <h3>安裝後會自動發生什麼？</h3>
+    <div class="step">
+      <div class="num">1</div>
+      <p><strong>複製範本</strong> — 建立一份屬於你的試算表 + Apps Script 程式</p>
+    </div>
+    <div class="step">
+      <div class="num">2</div>
+      <p><strong>側欄教學</strong> — 打開試算表時自動顯示部署步驟（也可從選單「📒 個人記帳本」開啟）</p>
+    </div>
+    <div class="step">
+      <div class="num">3</div>
+      <p><strong>部署一次</strong> — 取得專屬記帳網址，加入書籤即可使用</p>
+    </div>
+  </div>
+
+  <div class="warn">
+    <strong>為什麼不能 100% 零步驟？</strong><br>
+    Google 安全政策要求：每個人必須用自己的帳號授權並部署 Web App，無法由系統代為完成。我們已將步驟縮到：一鍵複製 + 側欄引導部署。
+  </div>
+
+  <a class="back" href="index.html">← 返回入口頁</a>
+</div>
+
+<script>
+// ★ 管理者請填入你的 Google 試算表範本「複製連結」
+// 取得方式見 website/TEMPLATE_SETUP.md
+const INSTALL = {
+  TEMPLATE_COPY_URL: 'https://docs.google.com/spreadsheets/d/1qlrUYpZ6JylR6oaKqbEqQDXWyHADHFqdjxJ5RwP-eV4/copy'
+};
+
+(function(){
+  const url = (INSTALL.TEMPLATE_COPY_URL || '').trim();
+  const btn = document.getElementById('installBtn');
+  if (!url) {
+    btn.style.opacity = '0.45';
+    btn.style.pointerEvents = 'none';
+    document.getElementById('unsetWarn').style.display = 'block';
+    return;
+  }
+  btn.href = url;
+})();
+</script>
+</body>
+</html>

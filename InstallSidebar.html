@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<base target="_blank">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    font-size: 13px; color: #e8e8e8; background: #111;
+    padding: 14px; line-height: 1.55;
+  }
+  h2 {
+    font-size: 15px; color: #d4af37; margin-bottom: 4px;
+    border-bottom: 1px solid rgba(212,175,55,0.25); padding-bottom: 8px;
+  }
+  .sub { font-size: 11px; color: #888; margin-bottom: 14px; }
+  .step {
+    background: #1a1a1a; border: 1px solid rgba(212,175,55,0.15);
+    border-radius: 6px; padding: 12px; margin-bottom: 10px;
+  }
+  .step-num {
+    display: inline-block; background: #d4af37; color: #111;
+    font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+  }
+  .step p { font-size: 12px; color: #bbb; }
+  .step ul { margin: 6px 0 0 16px; color: #aaa; font-size: 11px; }
+  .step li { margin-bottom: 3px; }
+  a.link {
+    display: inline-block; margin-top: 8px; color: #f0d875;
+    font-size: 12px; word-break: break-all;
+  }
+  .btn {
+    display: block; width: 100%; padding: 10px; margin-top: 10px;
+    border: none; border-radius: 6px; font-size: 13px; font-weight: 600;
+    cursor: pointer; text-align: center;
+  }
+  .btn-gold { background: linear-gradient(135deg, #f0d875, #d4af37); color: #111; }
+  .btn-outline { background: transparent; color: #d4af37; border: 1px solid rgba(212,175,55,0.4); }
+  .done { font-size: 11px; color: #6ee7b7; margin-top: 10px; display: none; }
+</style>
+</head>
+<body>
+
+<h2>🚀 安裝記帳本</h2>
+<p class="sub" id="sheetName">正在載入…</p>
+
+<div class="step">
+  <span class="step-num">Step 1</span>
+  <p><strong>初始化工作表</strong>（若剛複製範本，請先點下方按鈕）</p>
+  <button class="btn btn-outline" onclick="runSetup()">⚙️ 初始化工作表</button>
+</div>
+
+<div class="step">
+  <span class="step-num">Step 2</span>
+  <p><strong>開啟 Apps Script 編輯器</strong></p>
+  <ul>
+    <li>確認左側有 <code>Code.gs</code> 與 <code>index.html</code></li>
+  </ul>
+  <a class="link" id="scriptLink" href="#">→ 開啟 Apps Script 編輯器</a>
+</div>
+
+<div class="step">
+  <span class="step-num">Step 3</span>
+  <p><strong>部署為網頁應用程式</strong>（只需做一次）</p>
+  <ul>
+    <li>右上角 <strong>部署 → 新增部署 → 網頁應用程式</strong></li>
+    <li>執行身分：<strong>我</strong></li>
+    <li>存取對象：<strong>只有我自己</strong></li>
+    <li>部署 → 授權 → 複製 <strong>Web App 網址</strong></li>
+  </ul>
+</div>
+
+<div class="step">
+  <span class="step-num">Step 4</span>
+  <p><strong>開始記帳</strong></p>
+  <ul>
+    <li>將 Web App 網址加入書籤或手機主畫面</li>
+    <li>完成後點下方按鈕，關閉此教學</li>
+  </ul>
+  <button class="btn btn-gold" onclick="markDone()">✅ 我已完成部署</button>
+  <p class="done" id="doneMsg">已標記完成！</p>
+</div>
+
+<script>
+google.script.run.withSuccessHandler(info => {
+  document.getElementById('sheetName').textContent = '試算表：' + info.spreadsheetName;
+  document.getElementById('scriptLink').href = info.scriptUrl;
+}).getInstallInfo();
+
+function runSetup() {
+  google.script.run.withSuccessHandler(() => {
+    alert('工作表已初始化完成！');
+  }).initSheet();
+}
+
+function markDone() {
+  google.script.run.withSuccessHandler(() => {
+    document.getElementById('doneMsg').style.display = 'block';
+  }).markSetupComplete();
+}
+</script>
+</body>
+</html>

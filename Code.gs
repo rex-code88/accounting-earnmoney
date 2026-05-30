@@ -116,6 +116,56 @@ function initSheet() {
 }
 
 // ------------------------------------------------------------
+//  一鍵安裝／首次設定（試算表選單 + 側欄精靈）
+// ------------------------------------------------------------
+function onOpen() {
+  buildAppMenu();
+  const props = PropertiesService.getDocumentProperties();
+  if (!props.getProperty('SETUP_DONE')) {
+    try { showInstallSidebar(); } catch (e) { /* 首次授權前可能失敗 */ }
+  }
+}
+
+function buildAppMenu() {
+  SpreadsheetApp.getUi()
+    .createMenu('📒 個人記帳本')
+    .addItem('🚀 安裝／部署教學', 'showInstallSidebar')
+    .addItem('⚙️ 初始化工作表', 'runFirstSetup')
+    .addSeparator()
+    .addItem('✅ 我已完成部署', 'markSetupComplete')
+    .addToUi();
+}
+
+function runFirstSetup() {
+  initSheet();
+  SpreadsheetApp.getUi().alert(
+    '✅ 工作表已就緒！\n\n下一步：請依側欄說明「部署為網頁應用程式」，取得專屬記帳網址。'
+  );
+  showInstallSidebar();
+}
+
+function markSetupComplete() {
+  PropertiesService.getDocumentProperties().setProperty('SETUP_DONE', '1');
+  SpreadsheetApp.getUi().alert('太好了！請將記帳網址加入書籤或手機主畫面。');
+}
+
+function getInstallInfo() {
+  const id = ScriptApp.getScriptId();
+  return {
+    scriptId        : id,
+    scriptUrl       : 'https://script.google.com/home/projects/' + id + '/edit',
+    spreadsheetName : SpreadsheetApp.getActiveSpreadsheet().getName()
+  };
+}
+
+function showInstallSidebar() {
+  const html = HtmlService.createHtmlOutputFromFile('InstallSidebar')
+    .setTitle('安裝記帳本')
+    .setWidth(380);
+  SpreadsheetApp.getUi().showSidebar(html);
+}
+
+// ------------------------------------------------------------
 //  月預算
 // ------------------------------------------------------------
 function getBudgetSheet() {

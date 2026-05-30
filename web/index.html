@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>錢包日誌</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+
+<div class="bg-decor" aria-hidden="true">
+  <div class="ribbon ribbon-tr"></div>
+  <div class="ribbon ribbon-bl"></div>
+</div>
+
+<!-- 登入畫面 -->
+<section id="loginScreen" class="login-screen hidden">
+  <div class="login-box">
+    <div class="header-badge" style="display:inline-block;margin-bottom:16px">WALLET LOG</div>
+    <h1>錢包日誌</h1>
+    <p class="tagline">優雅記帳，掌握每一筆支出</p>
+    <p id="loginDesc">輸入 Email，收取驗證碼即可登入。<br>每位使用者的資料完全獨立。</p>
+    <div id="setupError" class="setup-error hidden"></div>
+
+    <div id="emailStep">
+      <div class="form-group" style="text-align:left;margin-bottom:12px">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" placeholder="your@gmail.com" autocomplete="email">
+      </div>
+      <button class="btn btn-primary" id="sendOtpBtn" type="button">寄送驗證碼</button>
+    </div>
+
+    <div id="otpStep" class="hidden">
+      <p class="otp-hint">驗證碼已寄至 <strong id="otpEmailDisplay"></strong></p>
+      <div class="form-group" style="text-align:left;margin-bottom:12px">
+        <label for="loginOtp">6 位數驗證碼</label>
+        <input type="text" id="loginOtp" placeholder="123456" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+      </div>
+      <button class="btn btn-primary" id="verifyOtpBtn" type="button">確認登入</button>
+      <button class="btn-link" id="backEmailBtn" type="button">← 換一個 Email</button>
+    </div>
+  </div>
+</section>
+
+<!-- 主應用 -->
+<div id="appRoot" class="hidden">
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <div class="header-badge">WALLET LOG</div>
+        <div>
+          <h1>錢包日誌</h1>
+          <div class="header-subtitle" id="headerDate"></div>
+        </div>
+      </div>
+      <button class="btn-logout" id="logoutBtn" type="button">登出</button>
+    </div>
+  </header>
+
+  <div id="loading"><div class="spinner"></div></div>
+  <div id="toast"></div>
+
+  <section id="page-add" class="page active">
+    <div class="hero-card">
+      <div class="hero-label">Monthly Overview</div>
+      <div class="hero-script">本月累計支出</div>
+      <div class="hero-amount" id="monthTotal">-</div>
+      <div class="summary-strip">
+        <div class="summary-item">
+          <div class="summary-num" id="todayTotal">-</div>
+          <div class="summary-lbl">今日支出</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-num" id="monthCount">-</div>
+          <div class="summary-lbl">本月筆數</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">新增支出</div>
+      <div class="form-group">
+        <label>分類</label>
+        <div class="cat-pills" id="catPills">
+          <div class="cat-pill active" data-cat="食">🍜 食</div>
+          <div class="cat-pill" data-cat="衣">👕 衣</div>
+          <div class="cat-pill" data-cat="住">🏠 住</div>
+          <div class="cat-pill" data-cat="行">🚗 行</div>
+          <div class="cat-pill" data-cat="娛樂">🎬 娛樂</div>
+          <div class="cat-pill" data-cat="其他">📦 其他</div>
+        </div>
+        <input type="hidden" id="selectedCat" value="食">
+      </div>
+
+      <div id="subcatSection" class="subcat-section show">
+        <div class="subcat-label" id="subcatLabel">子分類</div>
+        <div id="subcatPills" class="cat-pills" style="margin-bottom:0"></div>
+        <div class="form-group subcat-custom">
+          <label for="subcatCustom">自訂名稱（選填，填寫後優先使用）</label>
+          <input type="text" id="subcatCustom" placeholder="自行輸入子分類名稱">
+        </div>
+        <input type="hidden" id="selectedSubcat" value="">
+      </div>
+
+      <div class="form-group">
+        <label for="amount">金額（元）</label>
+        <input type="number" id="amount" placeholder="0" min="0" step="1" inputmode="decimal">
+      </div>
+      <div class="form-group">
+        <label for="expDate">日期</label>
+        <input type="date" id="expDate">
+      </div>
+      <div class="form-group">
+        <label for="notes">備註（選填）</label>
+        <textarea id="notes" placeholder="例：午餐便當、加油費…"></textarea>
+      </div>
+      <button class="btn btn-primary" id="submitBtn" type="button">確認記帳</button>
+    </div>
+  </section>
+
+  <section id="page-history" class="page">
+    <div class="card">
+      <div class="card-title">歷史記錄</div>
+      <div class="filter-row">
+        <select id="historyMonth"></select>
+        <span class="badge-count" id="historyCount">0</span>
+      </div>
+      <div id="historyList"><div class="empty-hint">載入中…</div></div>
+    </div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" type="button" data-page="add">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#8a8278" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+      記帳
+    </button>
+    <button class="nav-btn" type="button" data-page="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#8a8278" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+      記錄
+    </button>
+  </nav>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

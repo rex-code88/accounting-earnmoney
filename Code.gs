@@ -21,8 +21,10 @@ function include(filename) {
 // ------------------------------------------------------------
 //  工作表初始化
 // ------------------------------------------------------------
-const SHEET_NAME = '記帳記錄';
-const HEADERS   = ['日期', '分類', '子分類', '金額', '備註', '建立時間'];
+const SHEET_NAME   = '記帳記錄';
+const BUDGET_SHEET = '月預算';
+const HEADERS      = ['日期', '分類', '子分類', '金額', '備註', '建立時間'];
+const BUDGET_HEADERS = ['月份', '分類', '預算金額'];
 
 function getSheet() {
   const ss    = SpreadsheetApp.getActiveSpreadsheet();
@@ -109,5 +111,71 @@ function deleteExpense(rowIndex) {
 // ------------------------------------------------------------
 function initSheet() {
   getSheet();
+  getBudgetSheet();
   return { success: true };
+}
+
+// ------------------------------------------------------------
+//  月預算
+// ------------------------------------------------------------
+function getBudgetSheet() {
+  const ss    = SpreadsheetApp.getActiveSpreadsheet();
+  let   sheet = ss.getSheetByName(BUDGET_SHEET);
+  if (!sheet) {
+    sheet = ss.insertSheet(BUDGET_SHEET);
+    sheet.getRange(1, 1, 1, BUDGET_HEADERS.length).setValues([BUDGET_HEADERS]);
+    sheet.setFrozenRows(1);
+    const headerRange = sheet.getRange(1, 1, 1, BUDGET_HEADERS.length);
+    headerRange.setBackground('#1a2332');
+    headerRange.setFontColor('#d4af37');
+    headerRange.setFontWeight('bold');
+    sheet.setColumnWidth(1, 110);
+    sheet.setColumnWidth(2, 80);
+    sheet.setColumnWidth(3, 100);
+  }
+  return sheet;
+}
+
+/** 讀取指定月份的各分類預算 { 食: 5000, 衣: 2000, ... } */
+function getBudgets(month) {
+  try {
+    const sheet = getBudgetSheet();
+    const data  = sheet.getDataRange().getValues();
+    const result = {};
+    data.slice(1).forEach(row => {
+      if (String(row[0]) === month && row[1]) {
+        result[row[1]] = parseFloat(row[2]) || 0;
+      }
+    });
+    return result;
+  } catch (e) {
+    return {};
+  }
+}
+
+/** 儲存指定月份的各分類預算（空值或 0 表示不設預算） */
+function saveBudgets(month, budgets) {
+  try {
+    const sheet = getBudgetSheet();
+    const data  = sheet.getDataRange().getValues();
+
+    // 從後往前刪除該月份舊資料
+    for (let i = data.length - 1; i >= 1; i--) {
+      if (String(data[i][0]) === month) {
+        sheet.deleteRow(i + 1);
+      }
+    }
+
+    // 寫入有設定的預算
+    Object.keys(budgets).forEach(cat => {
+      const amt = parseFloat(budgets[cat]);
+      if (amt > 0) {
+        sheet.appendRow([month, cat, amt]);
+      }
+    });
+
+    return { success: true };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
 }

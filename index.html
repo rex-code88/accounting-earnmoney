@@ -19,6 +19,7 @@
     --cat-cloth: #ab47bc;
     --cat-home:  #42a5f5;
     --cat-trans: #26a69a;
+    --cat-fun:   #ec407a;
     --cat-other: #ffa726;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -114,41 +115,43 @@
   .cat-pill[data-cat="食"].active   { background: var(--cat-food); }
   .cat-pill[data-cat="衣"].active   { background: var(--cat-cloth); }
   .cat-pill[data-cat="住"].active   { background: var(--cat-home); }
-  .cat-pill[data-cat="行"].active   { background: var(--cat-trans); }
-  .cat-pill[data-cat="其他"].active { background: var(--cat-other); }
+  .cat-pill[data-cat="行"].active     { background: var(--cat-trans); }
+  .cat-pill[data-cat="娛樂"].active   { background: var(--cat-fun); }
+  .cat-pill[data-cat="其他"].active   { background: var(--cat-other); }
 
   /* Sub-category section */
   .subcat-section {
     overflow: hidden;
     max-height: 0;
     opacity: 0;
-    transition: max-height .3s ease, opacity .25s ease, margin .3s ease;
+    transition: max-height .35s ease, opacity .25s ease, margin .3s ease;
     margin-bottom: 0;
   }
   .subcat-section.show {
-    max-height: 120px;
+    max-height: 520px;
     opacity: 1;
     margin-bottom: 14px;
   }
   .subcat-label {
-    font-size: .75rem; font-weight: 600; color: var(--cat-food);
+    font-size: .75rem; font-weight: 600;
     margin-bottom: 6px; display: flex; align-items: center; gap: 5px;
   }
   .subcat-label::before {
     content: ''; display: inline-block; width: 3px; height: 13px;
-    background: var(--cat-food); border-radius: 2px;
+    border-radius: 2px;
   }
   .subcat-pill {
-    border: 1.5px solid #ffcdd2; border-radius: 999px;
+    border: 1.5px solid var(--border); border-radius: 999px;
     padding: 5px 12px; font-size: .8rem; cursor: pointer;
-    background: #fff5f5; font-weight: 600; transition: all .15s;
-    user-select: none; color: #c62828;
+    background: #fafafa; font-weight: 600; transition: all .15s;
+    user-select: none;
   }
-  .subcat-pill.active {
-    background: var(--cat-food); border-color: transparent; color: #fff;
-  }
+  .subcat-pill.active { color: #fff; border-color: transparent; }
+  .subcat-custom { margin-top: 10px; margin-bottom: 0 !important; }
+  .subcat-custom label { font-size: .72rem; }
+  .subcat-custom input { font-size: .88rem; padding: 8px 12px; }
   .subcat-tag {
-    display: inline-block; background: #ffebee; color: #c62828;
+    display: inline-block; background: #eceff1; color: #37474f;
     border-radius: 4px; padding: 1px 7px; font-size: .7rem;
     font-weight: 700; margin-right: 4px; vertical-align: middle;
   }
@@ -215,6 +218,7 @@
   .cat-badge.衣   { background: var(--cat-cloth); }
   .cat-badge.住   { background: var(--cat-home); }
   .cat-badge.行   { background: var(--cat-trans); }
+  .cat-badge.娛樂 { background: var(--cat-fun); }
   .cat-badge.其他 { background: var(--cat-other); }
   .expense-info { flex: 1; min-width: 0; }
   .expense-notes { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -296,22 +300,21 @@
         <div class="cat-pill" data-cat="衣">👕 衣</div>
         <div class="cat-pill" data-cat="住">🏠 住</div>
         <div class="cat-pill" data-cat="行">🚗 行</div>
+        <div class="cat-pill" data-cat="娛樂">🎬 娛樂</div>
         <div class="cat-pill" data-cat="其他">📦 其他</div>
       </div>
       <input type="hidden" id="selectedCat" value="食">
     </div>
 
-    <!-- 子分類（僅「食」顯示） -->
+    <!-- 子分類（依大分類動態顯示） -->
     <div id="subcatSection" class="subcat-section show">
-      <div class="subcat-label">食的子分類</div>
-      <div class="cat-pills" style="margin-bottom:0">
-        <div class="subcat-pill active" data-subcat="早餐">🌅 早餐</div>
-        <div class="subcat-pill" data-subcat="午餐">☀️ 午餐</div>
-        <div class="subcat-pill" data-subcat="晚餐">🌙 晚餐</div>
-        <div class="subcat-pill" data-subcat="下午茶">☕ 下午茶</div>
-        <div class="subcat-pill" data-subcat="保健食品">💊 保健食品</div>
+      <div class="subcat-label" id="subcatLabel">子分類</div>
+      <div id="subcatPills" class="cat-pills" style="margin-bottom:0"></div>
+      <div id="subcatCustomWrap" class="form-group subcat-custom">
+        <label for="subcatCustom">自訂名稱（選填，填寫後優先使用）</label>
+        <input type="text" id="subcatCustom" placeholder="自行輸入子分類名稱">
       </div>
-      <input type="hidden" id="selectedSubcat" value="早餐">
+      <input type="hidden" id="selectedSubcat" value="">
     </div>
 
     <div class="form-group">
@@ -408,10 +411,18 @@
 
 <script>
 // ─── 常數 ───────────────────────────────────────────────────
-const CATS = ['食','衣','住','行','其他'];
+const CATS = ['食','衣','住','行','娛樂','其他'];
 const CAT_COLORS = {
-  '食':'#ef5350','衣':'#ab47bc','住':'#42a5f5','行':'#26a69a','其他':'#ffa726'
+  '食':'#ef5350','衣':'#ab47bc','住':'#42a5f5','行':'#26a69a','娛樂':'#ec407a','其他':'#ffa726'
 };
+const SUBCAT_CONFIG = {
+  '食'  : ['早餐','午餐','晚餐','下午茶','保健食品','水果','飲料','其他'],
+  '住'  : ['電費','水費','瓦斯費','網路電信費','房貸','稅費','房租'],
+  '行'  : ['油費','捷運','公車','計程車','高鐵','台鐵'],
+  '娛樂': ['美容保養','健身','電影票','演唱會'],
+  '其他': []
+};
+const CAT_HAS_SUBCAT = ['食','住','行','娛樂','其他'];
 
 // ─── 全域資料快取 ────────────────────────────────────────────
 let allExpenses = [];      // 所有紀錄
@@ -430,31 +441,95 @@ window.addEventListener('DOMContentLoaded', () => {
     pill.addEventListener('click', () => {
       document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
       pill.classList.add('active');
-      const cat = pill.dataset.cat;
-      document.getElementById('selectedCat').value = cat;
-      // 僅「食」顯示子分類區塊
-      const section = document.getElementById('subcatSection');
-      section.classList.toggle('show', cat === '食');
-      if (cat !== '食') {
-        document.getElementById('selectedSubcat').value = '';
-      } else {
-        const activeSub = document.querySelector('.subcat-pill.active');
-        document.getElementById('selectedSubcat').value = activeSub ? activeSub.dataset.subcat : '早餐';
-      }
+      document.getElementById('selectedCat').value = pill.dataset.cat;
+      renderSubcats(pill.dataset.cat);
     });
   });
 
-  // 子分類 pill 點擊
-  document.querySelectorAll('.subcat-pill').forEach(pill => {
-    pill.addEventListener('click', () => {
+  document.getElementById('subcatCustom').addEventListener('input', () => {
+    if (document.getElementById('subcatCustom').value.trim()) {
       document.querySelectorAll('.subcat-pill').forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      document.getElementById('selectedSubcat').value = pill.dataset.subcat;
-    });
+      document.getElementById('selectedSubcat').value = '';
+    } else {
+      syncSelectedSubcat();
+    }
   });
 
+  renderSubcats('食');
   loadAll();
 });
+
+// ─── 子分類 UI ───────────────────────────────────────────────
+function renderSubcats(cat) {
+  const section    = document.getElementById('subcatSection');
+  const label      = document.getElementById('subcatLabel');
+  const pillsEl    = document.getElementById('subcatPills');
+  const customWrap = document.getElementById('subcatCustomWrap');
+  const customInput = document.getElementById('subcatCustom');
+  const accent     = CAT_COLORS[cat] || '#1a237e';
+
+  customInput.value = '';
+  document.getElementById('selectedSubcat').value = '';
+
+  if (!CAT_HAS_SUBCAT.includes(cat)) {
+    section.classList.remove('show');
+    pillsEl.innerHTML = '';
+    return;
+  }
+
+  section.classList.add('show');
+  label.innerHTML = '<span style="display:inline-block;width:3px;height:13px;border-radius:2px;background:' + accent + ';margin-right:5px"></span>' + cat + ' 的子分類';
+  label.style.color = accent;
+
+  const subcats = SUBCAT_CONFIG[cat] || [];
+  if (subcats.length) {
+    pillsEl.style.display = '';
+    pillsEl.innerHTML = subcats.map((s, i) =>
+      `<div class="subcat-pill${i === 0 ? ' active' : ''}" data-subcat="${s}">${s}</div>`
+    ).join('');
+    customWrap.querySelector('label').textContent = '自訂名稱（選填，填寫後優先使用）';
+    customInput.placeholder = '自行輸入子分類名稱';
+
+    pillsEl.querySelectorAll('.subcat-pill').forEach(pill => {
+      pill.style.borderColor = accent + '55';
+      if (pill.classList.contains('active')) {
+        pill.style.background = accent;
+        pill.style.color = '#fff';
+      }
+      pill.addEventListener('click', () => {
+        pillsEl.querySelectorAll('.subcat-pill').forEach(p => {
+          p.classList.remove('active');
+          p.style.background = '#fafafa';
+          p.style.color = '';
+        });
+        pill.classList.add('active');
+        pill.style.background = accent;
+        pill.style.color = '#fff';
+        customInput.value = '';
+        document.getElementById('selectedSubcat').value = pill.dataset.subcat;
+      });
+    });
+    document.getElementById('selectedSubcat').value = subcats[0];
+  } else {
+    pillsEl.innerHTML = '';
+    pillsEl.style.display = 'none';
+    customWrap.querySelector('label').textContent = '自訂名稱';
+    customInput.placeholder = '請輸入子分類名稱';
+  }
+}
+
+function syncSelectedSubcat() {
+  const active = document.querySelector('.subcat-pill.active');
+  document.getElementById('selectedSubcat').value = active ? active.dataset.subcat : '';
+}
+
+function getSubCategoryValue() {
+  const cat    = document.getElementById('selectedCat').value;
+  const custom = document.getElementById('subcatCustom').value.trim();
+  if (custom) return custom;
+  if (cat === '其他') return '';
+  return document.getElementById('selectedSubcat').value;
+}
 
 // ─── 載入所有資料 ─────────────────────────────────────────────
 function loadAll() {
@@ -479,10 +554,16 @@ function loadAll() {
 function submitExpense() {
   const amount = parseFloat(document.getElementById('amount').value);
   if (!amount || amount <= 0) { showToast('請輸入有效金額'); return; }
+  const category = document.getElementById('selectedCat').value;
+  const subCategory = getSubCategoryValue();
+  if (CAT_HAS_SUBCAT.includes(category) && !subCategory) {
+    showToast(category === '其他' ? '請輸入子分類名稱' : '請選擇或輸入子分類');
+    return;
+  }
   const data = {
     date       : document.getElementById('expDate').value || todayStr(),
-    category   : document.getElementById('selectedCat').value,
-    subCategory: document.getElementById('selectedSubcat').value,
+    category   : category,
+    subCategory: subCategory,
     amount     : amount,
     notes      : document.getElementById('notes').value.trim()
   };
@@ -494,6 +575,7 @@ function submitExpense() {
       if (res.success) {
         document.getElementById('amount').value = '';
         document.getElementById('notes').value  = '';
+        renderSubcats(document.getElementById('selectedCat').value);
         showToast('✅ 記帳成功！');
         loadAll();
       } else {

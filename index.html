@@ -628,6 +628,13 @@
 </nav>
 
 <script>
+// ★ 導流設定：點「預算／分析」時經 gate.html 展示廣告（見 docs/AD_SETUP.md）
+const GATE = {
+  enabled: true,
+  baseUrl: 'https://rex-code88.github.io/accounting-earnmoney/gate.html',
+  pages: ['budget', 'analysis']
+};
+
 const CATS = ['食','衣','住','行','娛樂','其他'];
 const CAT_COLORS = {
   '食':'#c45c4a','衣':'#9b6b9e','住':'#5a8fc4','行':'#4a9e8e','娛樂':'#c45a82','其他':'#c4924a'
@@ -674,6 +681,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   renderSubcats('食');
+  handleGateReturn();
   loadAll();
 });
 
@@ -1229,12 +1237,41 @@ function renderCompare() {
 }
 
 function switchPage(name, btn) {
+  if (GATE.enabled && GATE.pages.includes(name)) {
+    goToGate(name);
+    return;
+  }
+  activatePage(name, btn);
+}
+
+function goToGate(page) {
+  const base = (window.top || window).location.href.split('?')[0].split('#')[0];
+  const gate = GATE.baseUrl + '?to=' + encodeURIComponent(page) + '&return=' + encodeURIComponent(base);
+  (window.top || window).location.href = gate;
+}
+
+function activatePage(name, btn) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
+  else {
+    const idx = { add: 0, history: 1, analysis: 2, budget: 3 }[name];
+    const navBtn = document.querySelectorAll('.nav-btn')[idx];
+    if (navBtn) navBtn.classList.add('active');
+  }
   if (name === 'analysis') renderAnalysis();
   if (name === 'budget') loadBudgetForm();
+}
+
+function handleGateReturn() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('fromGate') !== '1') return;
+  const page = params.get('page');
+  if (!page || !GATE.pages.includes(page)) return;
+  const clean = window.location.href.split('?')[0].split('#')[0];
+  window.history.replaceState({}, '', clean);
+  activatePage(page, null);
 }
 
 // ─── 工具 ────────────────────────────────────────────────────

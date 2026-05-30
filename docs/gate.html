@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>載入中 · 個人記帳本</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black:#000; --gold:#d4af37; --gold-l:#f0d875; --text:#f5f0e6; --muted:#8a8278;
+    --border:rgba(201,162,39,0.28);
+    --font-serif:'Cormorant Garamond','Noto Serif TC',serif;
+    --font-sans:'Noto Sans TC',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font-sans);background:var(--black);color:var(--text);min-height:100vh;padding:20px}
+  .wrap{max-width:520px;margin:0 auto;text-align:center;padding-top:32px}
+  .badge{display:inline-block;font-family:var(--font-serif);font-size:.62rem;letter-spacing:.18em;
+    color:var(--black);background:linear-gradient(135deg,var(--gold-l),var(--gold));padding:6px 14px;border-radius:999px;margin-bottom:18px}
+  h1{font-family:var(--font-serif);font-size:1.5rem;
+    background:linear-gradient(180deg,#f5e6a8,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+  .lead{color:var(--muted);font-size:.85rem;line-height:1.65;margin-bottom:24px}
+  .ad-zone{
+    background:rgba(8,8,8,.92);border:1px solid var(--border);border-radius:4px;
+    padding:20px 16px;margin-bottom:20px;min-height:120px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  }
+  .ad-zone.secondary{margin-bottom:16px;min-height:80px;padding:14px}
+  .ad-label{font-size:.62rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+  .ad-custom{width:100%;text-align:center}
+  .ad-custom a{display:inline-block;text-decoration:none;color:inherit}
+  .ad-custom img{max-width:100%;height:auto;border-radius:4px;display:block;margin:0 auto}
+  .ad-banner{
+    display:block;width:100%;max-width:320px;padding:16px 20px;border-radius:4px;
+    background:linear-gradient(135deg,rgba(201,162,39,.15),rgba(201,162,39,.05));
+    border:1px solid var(--border);text-decoration:none;color:var(--text);
+    transition:transform .15s,box-shadow .2s;
+  }
+  .ad-banner:hover{transform:scale(1.02);box-shadow:0 4px 20px rgba(201,162,39,.2)}
+  .ad-banner strong{display:block;font-family:var(--font-serif);font-size:1rem;color:var(--gold-l);margin-bottom:4px}
+  .ad-banner span{font-size:.78rem;color:var(--muted)}
+  .continue-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;max-width:320px;padding:16px 24px;border:none;border-radius:999px;
+    font-family:var(--font-serif);font-size:1rem;font-weight:700;letter-spacing:.08em;
+    background:linear-gradient(135deg,var(--gold-l),var(--gold),#a8862a);color:var(--black);
+    cursor:pointer;text-decoration:none;box-shadow:0 6px 28px rgba(201,162,39,.35);
+    transition:transform .15s,opacity .2s;
+  }
+  .continue-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .continue-btn:not(:disabled):hover{transform:scale(1.02)}
+  .countdown{font-size:.78rem;color:var(--muted);margin-top:12px}
+  .countdown em{font-style:normal;color:var(--gold-l);font-weight:700}
+  .error{color:#f87171;font-size:.85rem;padding:20px}
+  .hint{font-size:.72rem;color:var(--muted);margin-top:20px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="badge">SPONSORED</div>
+  <h1 id="pageTitle">即將前往</h1>
+  <p class="lead" id="pageDesc">感謝支持，以下為贊助內容。倒數結束後即可繼續使用記帳功能。</p>
+
+  <div class="ad-zone" id="adPrimary">
+    <span class="ad-label">贊助</span>
+    <div id="adPrimaryContent"></div>
+  </div>
+
+  <div class="ad-zone secondary" id="adSecondary" style="display:none">
+    <span class="ad-label">推薦</span>
+    <div id="adSecondaryContent"></div>
+  </div>
+
+  <button class="continue-btn" id="continueBtn" disabled>請稍候…</button>
+  <p class="countdown" id="countdownText"></p>
+
+  <p class="hint">此頁由記帳本作者維護，用於支持免費工具的持續更新。</p>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// ★ 管理者設定區 — 在此置入你的廣告
+// ═══════════════════════════════════════════════════════════
+const AD_CONFIG = {
+  countdownSeconds: 3,
+
+  // Google AdSense（選填）：填入 client 與 slot 後會自動載入
+  // 申請：https://www.google.com/adsense/
+  adsense: {
+    enabled: false,
+    client: 'ca-pub-XXXXXXXXXXXXXXXX',  // 你的發布商 ID
+    slot:   'XXXXXXXXXX'                  // 廣告單元 ID
+  },
+
+  // 自訂廣告（可放多則，支援 HTML / 圖片連結 / 文字橫幅）
+  customAds: [
+    {
+      zone: 'primary',
+      html: `
+        <a class="ad-banner" href="https://example.com" target="_blank" rel="noopener sponsored">
+          <strong>你的廣告標題</strong>
+          <span>點此了解更多 →</span>
+        </a>`
+    }
+    // 範例：圖片廣告
+    // { zone: 'secondary', html: '<a href="https://..." target="_blank" rel="noopener sponsored"><img src="banner.jpg" alt="廣告"></a>' }
+  ],
+
+  pageLabels: {
+    budget:   { title: '月預算', desc: '設定各分類預算、追蹤執行狀況' },
+    analysis: { title: '圖表分析', desc: '分類佔比、趨勢圖與多期比較' }
+  }
+};
+// ═══════════════════════════════════════════════════════════
+
+const params = new URLSearchParams(location.search);
+const targetPage = params.get('to') || '';
+const returnUrl  = params.get('return') || '';
+
+function isValidReturn(url) {
+  try {
+    const u = new URL(url);
+    return u.hostname === 'script.google.com' && u.pathname.includes('/macros/');
+  } catch { return false; }
+}
+
+function renderAds() {
+  const primary   = document.getElementById('adPrimaryContent');
+  const secondary = document.getElementById('adSecondaryContent');
+  const secZone   = document.getElementById('adSecondary');
+  let hasSecondary = false;
+
+  if (AD_CONFIG.adsense.enabled && AD_CONFIG.adsense.client && AD_CONFIG.adsense.slot) {
+    const ins = document.createElement('ins');
+    ins.className = 'adsbygoogle';
+    ins.style.display = 'block';
+    ins.setAttribute('data-ad-client', AD_CONFIG.adsense.client);
+    ins.setAttribute('data-ad-slot', AD_CONFIG.adsense.slot);
+    ins.setAttribute('data-ad-format', 'auto');
+    ins.setAttribute('data-full-width-responsive', 'true');
+    primary.appendChild(ins);
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + AD_CONFIG.adsense.client;
+    s.crossOrigin = 'anonymous';
+    document.head.appendChild(s);
+    s.onload = () => { try { (adsbygoogle = window.adsbygoogle || []).push({}); } catch(e){} };
+  }
+
+  (AD_CONFIG.customAds || []).forEach(ad => {
+    const el = document.createElement('div');
+    el.className = 'ad-custom';
+    el.innerHTML = ad.html || '';
+    if (ad.zone === 'secondary') {
+      secondary.appendChild(el);
+      hasSecondary = true;
+    } else {
+      primary.appendChild(el);
+    }
+  });
+
+  if (hasSecondary) secZone.style.display = '';
+}
+
+function buildContinueUrl() {
+  const sep = returnUrl.includes('?') ? '&' : '?';
+  return returnUrl + sep + 'fromGate=1&page=' + encodeURIComponent(targetPage);
+}
+
+function startCountdown() {
+  const btn  = document.getElementById('continueBtn');
+  const txt  = document.getElementById('countdownText');
+  let left   = AD_CONFIG.countdownSeconds || 0;
+  const dest = buildContinueUrl();
+
+  function tick() {
+    if (left > 0) {
+      btn.disabled = true;
+      btn.textContent = '繼續前往（' + left + '）';
+      txt.innerHTML = '倒數 <em>' + left + '</em> 秒後可繼續';
+      left--;
+      setTimeout(tick, 1000);
+    } else {
+      btn.disabled = false;
+      btn.textContent = '繼續前往 →';
+      txt.textContent = '';
+      btn.onclick = () => { location.href = dest; };
+    }
+  }
+  tick();
+}
+
+(function init() {
+  if (!targetPage || !returnUrl || !isValidReturn(returnUrl)) {
+    document.querySelector('.wrap').innerHTML =
+      '<p class="error">連結無效或已過期，請從記帳本重新操作。</p>';
+    return;
+  }
+
+  const label = AD_CONFIG.pageLabels[targetPage] || { title: targetPage, desc: '' };
+  document.getElementById('pageTitle').textContent = '即將前往 · ' + label.title;
+  document.getElementById('pageDesc').textContent =
+    label.desc ? label.desc + '。以下為贊助內容，感謝你的支持。' : document.getElementById('pageDesc').textContent;
+
+  renderAds();
+  startCountdown();
+})();
+</script>
+</body>
+</html>

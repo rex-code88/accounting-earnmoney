@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>個人記帳本 · 官方入口</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #000; --gold: #d4af37; --gold-l: #f0d875; --gold-pale: #f5e6a8;
+    --text: #f5f0e6; --muted: #8a8278;
+    --border: rgba(201,162,39,0.28); --border-soft: rgba(201,162,39,0.12);
+    --font-serif: 'Cormorant Garamond', 'Noto Serif TC', serif;
+    --font-sans: 'Noto Sans TC', 'PingFang TC', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans); background: var(--black); color: var(--text);
+    min-height: 100vh; overflow-x: hidden;
+  }
+  .bg-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .bg-decor::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(1px 1px at 15% 20%, rgba(240,216,117,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 15%, rgba(212,175,55,0.4) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 50% 45%, rgba(245,230,168,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 25% 75%, rgba(212,175,55,0.35) 0%, transparent 100%);
+  }
+  .ribbon {
+    position: absolute; border-radius: 50%;
+    background: linear-gradient(135deg, rgba(160,120,30,0.5), rgba(212,175,55,0.7), rgba(245,230,168,0.4));
+    opacity: 0.5;
+  }
+  .ribbon-tr { width: 320px; height: 130px; top: -40px; right: -90px; transform: rotate(-22deg); }
+  .ribbon-bl { width: 260px; height: 110px; bottom: 80px; left: -80px; transform: rotate(18deg); opacity: 0.35; }
+
+  .wrap { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* Header */
+  header {
+    padding: 28px 0 24px; text-align: center;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .badge {
+    display: inline-block; font-family: var(--font-serif); font-size: .62rem;
+    letter-spacing: 0.2em; color: var(--black); font-weight: 600;
+    background: linear-gradient(135deg, var(--gold-l), var(--gold), #a8862a);
+    padding: 6px 16px; border-radius: 999px; margin-bottom: 16px;
+    box-shadow: 0 2px 16px rgba(201,162,39,0.3);
+  }
+  h1 {
+    font-family: var(--font-serif); font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 700;
+    background: linear-gradient(180deg, var(--gold-pale), var(--gold), #a8862a);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(212,175,55,0.25));
+  }
+  .tagline {
+    font-family: var(--font-serif); font-style: italic; font-size: 1.05rem;
+    color: rgba(245,240,230,0.65); margin-top: 8px;
+  }
+  .glow-line {
+    height: 1px; margin: 24px auto 0; max-width: 280px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    box-shadow: 0 0 20px rgba(212,175,55,0.3);
+  }
+
+  /* Hero CTA */
+  .hero { padding: 36px 0 20px; text-align: center; }
+  .hero p { color: var(--muted); font-size: .9rem; line-height: 1.7; max-width: 480px; margin: 0 auto 28px; }
+  .btn-row { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 32px; border-radius: 999px; font-family: var(--font-serif);
+    font-size: 1rem; font-weight: 700; letter-spacing: 0.1em;
+    text-decoration: none; cursor: pointer; border: none; transition: transform .15s, box-shadow .2s;
+    width: 100%; max-width: 320px;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold-l), var(--gold), #a8862a);
+    color: var(--black); box-shadow: 0 4px 24px rgba(201,162,39,0.35);
+  }
+  .btn-primary:hover { box-shadow: 0 6px 32px rgba(201,162,39,0.45); }
+  .btn-outline {
+    background: transparent; color: var(--gold-l);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { background: rgba(201,162,39,0.08); }
+
+  /* Quick access */
+  .quick-box {
+    margin-top: 32px; padding: 20px;
+    background: rgba(8,8,8,0.9); border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .quick-box h3 {
+    font-family: var(--font-serif); font-size: .85rem; color: var(--gold);
+    letter-spacing: 0.12em; margin-bottom: 12px;
+  }
+  .quick-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quick-row input {
+    flex: 1; min-width: 200px; padding: 10px 14px;
+    background: rgba(0,0,0,0.5); border: 1px solid var(--border-soft);
+    border-radius: 2px; color: var(--text); font-size: .85rem; outline: none;
+  }
+  .quick-row input:focus { border-color: var(--gold); box-shadow: 0 0 12px rgba(201,162,39,0.15); }
+  .quick-row .btn { max-width: none; width: auto; padding: 10px 20px; font-size: .85rem; }
+  .saved-hint { font-size: .72rem; color: var(--muted); margin-top: 8px; }
+
+  /* Features */
+  .section { padding: 40px 0 0; }
+  .section-title {
+    font-family: var(--font-serif); font-size: .78rem; letter-spacing: 0.14em;
+    color: var(--gold); text-transform: uppercase; margin-bottom: 20px;
+    padding-bottom: 10px; border-bottom: 1px solid var(--border-soft);
+  }
+  .features { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .features { grid-template-columns: 1fr; } }
+  .feat {
+    padding: 16px; background: rgba(8,8,8,0.85); border: 1px solid var(--border-soft);
+    border-radius: 2px;
+  }
+  .feat-icon { font-size: 1.3rem; margin-bottom: 8px; }
+  .feat h4 { font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+  .feat p { font-size: .75rem; color: var(--muted); line-height: 1.5; }
+
+  /* Setup guide */
+  .steps { counter-reset: step; }
+  .step {
+    display: flex; gap: 16px; padding: 18px 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .step:last-child { border-bottom: none; }
+  .step-num {
+    flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold-l), var(--gold));
+    color: var(--black); font-family: var(--font-serif); font-weight: 700;
+    display: flex; align-items: center; justify-content: center; font-size: .9rem;
+  }
+  .step-body h4 { font-size: .88rem; font-weight: 600; margin-bottom: 6px; }
+  .step-body p, .step-body li { font-size: .8rem; color: var(--muted); line-height: 1.65; }
+  .step-body ul { padding-left: 18px; margin-top: 6px; }
+  .code-block {
+    margin-top: 10px; padding: 12px 14px; background: rgba(0,0,0,0.6);
+    border: 1px solid var(--border-soft); border-radius: 2px;
+    font-size: .72rem; color: var(--gold-pale); font-family: monospace;
+    word-break: break-all; line-height: 1.5;
+  }
+  .note {
+    margin-top: 24px; padding: 14px 16px;
+    background: rgba(201,162,39,0.06); border-left: 3px solid var(--gold);
+    font-size: .78rem; color: var(--muted); line-height: 1.6;
+  }
+
+  footer {
+    text-align: center; padding: 40px 0 20px;
+    font-family: var(--font-serif); font-style: italic;
+    font-size: .78rem; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-decor">
+  <div class="ribbon ribbon-tr"></div>
+  <div class="ribbon ribbon-bl"></div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="badge">PERSONAL FINANCE</div>
+    <h1>個人記帳本</h1>
+    <p class="tagline">優雅記帳，掌握每一筆支出</p>
+    <div class="glow-line"></div>
+  </header>
+
+  <section class="hero">
+    <p>
+      黑金質感的個人記帳工具，支援分類、子分類、月預算與圖表分析。<br>
+      每人建立專屬副本，資料保存在自己的 Google 帳號中。
+    </p>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="install.html">⚡ 一鍵安裝記帳本</a>
+      <a class="btn btn-outline" href="#quick">我已經有記帳本網址</a>
+    </div>
+
+    <div class="quick-box" id="quick">
+      <h3>快速進入</h3>
+      <p style="font-size:.78rem;color:var(--muted);margin-bottom:12px;line-height:1.5">
+        若你已部署完成，貼上專屬網址並儲存，下次可直接開啟（存在本機瀏覽器）。
+      </p>
+      <div class="quick-row">
+        <input type="url" id="appUrl" placeholder="https://script.google.com/macros/s/.../exec">
+        <button class="btn btn-primary" onclick="openApp()">開啟記帳本</button>
+      </div>
+      <div class="saved-hint" id="savedHint"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">功能特色</div>
+    <div class="features">
+      <div class="feat"><div class="feat-icon">🍜</div><h4>六大分類</h4><p>食衣住行娛樂，子分類細項記錄</p></div>
+      <div class="feat"><div class="feat-icon">📊</div><h4>圖表分析</h4><p>分類佔比、子分類、多期比較</p></div>
+      <div class="feat"><div class="feat-icon">💰</div><h4>月預算</h4><p>各分類預算設定與執行追蹤</p></div>
+      <div class="feat"><div class="feat-icon">🔒</div><h4>私人資料</h4><p>存在你的 Google 試算表，不外流</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="setup">
+    <div class="section-title">建立步驟（約 10 分鐘）</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h4>取得程式碼</h4>
+          <p>向分享者索取兩個檔案：<strong>Code.gs</strong> 與 <strong>index.html</strong> 的完整內容。</p>
+          <p id="codeLinkWrap" style="margin-top:6px;display:none">
+            或從此連結下載：<a id="codeLink" href="#" style="color:var(--gold-l)">程式碼來源</a>
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h4>建立 Google 試算表</h4>
+          <p>前往 <a href="https://sheets.google.com" target="_blank" rel="noopener" style="color:var(--gold-l)">Google 試算表</a>，建立一份空白試算表。</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h4>貼上程式碼</h4>
+          <ul>
+            <li>試算表 → <strong>擴充功能 → Apps Script</strong></li>
+            <li>將 <code>Code.gs</code> 貼到預設的 Code.gs</li>
+            <li>新增 HTML 檔案命名 <code>index</code>，貼上 index.html 內容</li>
+          </ul>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h4>部署網頁應用程式</h4>
+          <ul>
+            <li>右上角 <strong>部署 → 新增部署 → 網頁應用程式</strong></li>
+            <li>執行身分：<strong>我</strong></li>
+            <li>存取對象：<strong>只有我自己</strong></li>
+            <li>完成授權後，複製產生的 URL</li>
+          </ul>
+          <div class="code-block">https://script.google.com/macros/s/AKfycb.../exec</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <h4>開始記帳</h4>
+          <p>將 URL 貼到上方「快速進入」，加入書籤或手機主畫面，隨時記帳。</p>
+        </div>
+      </div>
+    </div>
+    <div class="note">
+      <strong>提醒：</strong>更新程式時，需在 Apps Script 重新「部署 → 管理部署 → 新版本 → 更新部署」。每位朋友的資料各自獨立，互不影響。
+    </div>
+  </section>
+
+  <footer>個人記帳本 · Powered by Google Apps Script</footer>
+</div>
+
+<script>
+// ── 可在這裡自訂 ──
+const CONFIG = {
+  codeDownloadUrl: '',   // 例：'https://github.com/你的帳號/accounting'
+  authorName: ''         // 例：'小明'（顯示在說明中，可留空）
+};
+
+(function init() {
+  if (CONFIG.codeDownloadUrl) {
+    document.getElementById('codeLinkWrap').style.display = 'block';
+    document.getElementById('codeLink').href = CONFIG.codeDownloadUrl;
+  }
+  const saved = localStorage.getItem('accountingAppUrl');
+  if (saved) {
+    document.getElementById('appUrl').value = saved;
+    document.getElementById('savedHint').textContent = '已儲存你的記帳本網址，可直接點「開啟記帳本」。';
+  }
+})();
+
+function openApp() {
+  const url = document.getElementById('appUrl').value.trim();
+  if (!url) { alert('請貼上你的記帳本網址'); return; }
+  if (!url.includes('script.google.com')) {
+    if (!confirm('網址似乎不是 Google Apps Script 格式，仍要開啟嗎？')) return;
+  }
+  localStorage.setItem('accountingAppUrl', url);
+  document.getElementById('savedHint').textContent = '已儲存！正在開啟…';
+  window.open(url, '_blank');
+}
+</script>
+</body>
+</html>

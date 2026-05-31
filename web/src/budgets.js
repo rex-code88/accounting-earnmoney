@@ -70,19 +70,20 @@ export function renderBudgetProgressEl(el, month, allExpenses, budgets) {
     const warn = !future && !over && pct >= 80;
     const barCls = over ? 'over' : (warn ? 'warn' : '');
     const pctLabel = future ? '預設' : `${Math.round((used / budget) * 100)}%`;
+    const boom = over ? '<span class="budget-boom" title="已超出預算">💥</span>' : '';
     return `
-      <div class="budget-row" style="flex-direction:column;align-items:stretch;padding:12px 0">
+      <div class="budget-row${over ? ' is-over' : ''}" style="flex-direction:column;align-items:stretch;padding:12px 0">
         <div style="display:flex;align-items:center;gap:10px">
           <div class="budget-cat ${cat}">${cat}</div>
           <div class="budget-info">
-            <div class="budget-name">${cat}</div>
+            <div class="budget-name">${cat}${boom}</div>
             <div class="budget-meta">
               <span>已用 $${fmtAmt(used)}</span>
               <span>預算 $${fmtAmt(budget)}</span>
             </div>
           </div>
           <div style="font-size:.85rem;font-weight:700;color:${over ? 'var(--danger)' : 'var(--gold-l)'}">
-            ${pctLabel}
+            ${over ? '💥 ' : ''}${pctLabel}
           </div>
         </div>
         <div class="budget-progress-wrap">

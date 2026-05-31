@@ -305,6 +305,12 @@ textarea { resize: vertical; min-height: 72px; }
   background: linear-gradient(90deg, #92400e, var(--warn), var(--gold-l));
 }
 .budget-meta { display: flex; justify-content: space-between; font-size: .66rem; color: var(--text-muted); margin-top: 5px; }
+.budget-boom { margin-left: 6px; display: inline-block; animation: boom-pulse 1s ease-in-out infinite; }
+.budget-row.is-over .budget-name { color: var(--danger); }
+@keyframes boom-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.35) rotate(-8deg); }
+}
 
 /* Charts & tables */
 .chart-wrap { position: relative; height: 240px; }

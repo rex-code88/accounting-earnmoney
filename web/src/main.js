@@ -427,6 +427,8 @@ async function onAuthReady(session) {
 
   const today = todayStr();
   $('expDate').value = today;
+  $('expDate').max = today;
+  $('expDate').removeAttribute('min');
   $('headerDate').textContent = formatDateLabel(today);
   renderSubcats('食');
   await loadAll();

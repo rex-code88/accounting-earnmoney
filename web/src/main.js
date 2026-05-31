@@ -113,10 +113,12 @@ function populateMonthSelectors() {
   const budgetSel = $('budgetMonth');
   if (budgetSel) {
     const cur = budgetSel.value;
+    const thisMonth = todayStr().slice(0, 7);
     budgetSel.innerHTML = budgetMonths.map((m) =>
       `<option value="${m}">${formatBudgetMonthLabel(m)}</option>`
     ).join('');
     if (cur && budgetMonths.includes(cur)) budgetSel.value = cur;
+    else if (budgetMonths.includes(thisMonth)) budgetSel.value = thisMonth;
   }
 }
 
@@ -446,6 +448,17 @@ function bindEvents() {
   });
   $('logoutBtn').addEventListener('click', signOut);
   $('submitBtn').addEventListener('click', submitExpense);
+
+  const expDate = $('expDate');
+  const openDatePicker = () => {
+    try {
+      if (typeof expDate.showPicker === 'function') expDate.showPicker();
+    } catch {
+      // 部分瀏覽器需使用者手勢，失敗時忽略，仍可用原生點擊
+    }
+  };
+  expDate.addEventListener('click', openDatePicker);
+  expDate.addEventListener('focus', openDatePicker);
   $('historyMonth').addEventListener('change', renderHistory);
   $('analysisMonth').addEventListener('change', renderAnalysis);
   $('subcatAnalysisCat').addEventListener('change', () => {

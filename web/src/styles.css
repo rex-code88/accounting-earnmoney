@@ -144,6 +144,18 @@ input:focus, select:focus, textarea:focus {
 }
 textarea { resize: vertical; min-height: 72px; }
 
+input[type="date"] {
+  cursor: pointer; position: relative;
+  color-scheme: dark;
+  -webkit-appearance: none; appearance: none;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  filter: invert(78%) sepia(38%) saturate(560%) hue-rotate(2deg) brightness(102%);
+  opacity: 0.9;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+
 .cat-pills { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
 .cat-pill {
   border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px;

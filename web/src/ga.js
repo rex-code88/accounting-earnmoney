@@ -2,7 +2,7 @@
 // 設定方式：在 .env.local / Vercel 環境變數加入 VITE_GA_ID=G-XXXXXXXXXX
 // 未設定時不會載入，也不會影響功能。
 
-const GA_ID = import.meta.env.VITE_GA_ID;
+const GA_ID = import.meta.env.VITE_GA_ID || 'G-P5SBLHLH92';
 export const gaEnabled = Boolean(GA_ID && GA_ID.startsWith('G-'));
 
 export function initGA() {

@@ -1,15 +1,32 @@
 import { supabase, supabaseConfigured } from './supabase.js';
 import {
+  buildCompareHtml,
+  renderBar,
+  renderPie,
+  renderSubcatAnalysis,
+} from './analysis.js';
+import {
+  fetchBudgets,
+  readBudgetFormValues,
+  renderAnalysisBudgetEl,
+  renderBudgetFormEl,
+  renderBudgetProgressEl,
+  saveBudgetsToDb,
+} from './budgets.js';
+import {
   CAT_HAS_SUBCAT,
   SUBCAT_CONFIG,
   escHtml,
   fmtAmt,
   formatDateLabel,
+  formatBudgetMonthLabel,
   getAvailableMonths,
+  getBudgetSelectableMonths,
   todayStr,
 } from './config.js';
 
 let allExpenses = [];
+let allBudgets = {};
 let currentUser = null;
 let pendingEmail = '';
 
@@ -53,22 +70,54 @@ async function fetchExpenses() {
   allExpenses = (data || []).map(mapRow);
 }
 
+async function loadBudgetsForMonth(month) {
+  try {
+    allBudgets = await fetchBudgets(supabase, month);
+  } catch {
+    allBudgets = {};
+  }
+}
+
 function updateSummary() {
   const today = todayStr();
   const ym = today.slice(0, 7);
   const todayAmt = allExpenses.filter((e) => e.date === today).reduce((s, e) => s + e.amount, 0);
   const monthList = allExpenses.filter((e) => e.date.startsWith(ym));
+  const monthAmt = monthList.reduce((s, e) => s + e.amount, 0);
+  const totalBudget = Object.values(allBudgets).reduce((s, v) => s + v, 0);
+  const remain = totalBudget > 0 ? totalBudget - monthAmt : null;
+
   $('todayTotal').textContent = fmtAmt(todayAmt);
-  $('monthTotal').textContent = fmtAmt(monthList.reduce((s, e) => s + e.amount, 0));
+  $('monthTotal').textContent = fmtAmt(monthAmt);
   $('monthCount').textContent = monthList.length;
+
+  const remainEl = $('budgetRemain');
+  remainEl.textContent = remain !== null
+    ? (remain >= 0 ? fmtAmt(remain) : `-${fmtAmt(-remain)}`)
+    : '-';
+  remainEl.style.color = remain !== null && remain < 0 ? 'var(--danger)' : '';
 }
 
-function populateMonthSelector() {
+function populateMonthSelectors() {
   const months = getAvailableMonths(allExpenses);
-  const sel = $('historyMonth');
-  const cur = sel.value;
-  sel.innerHTML = months.map((m) => `<option value="${m}">${m}</option>`).join('');
-  if (cur && months.includes(cur)) sel.value = cur;
+  ['historyMonth', 'analysisMonth', 'cmpA', 'cmpB'].forEach((id) => {
+    const sel = $(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = months.map((m) => `<option value="${m}">${m}</option>`).join('');
+    if (cur && months.includes(cur)) sel.value = cur;
+  });
+  if (months.length >= 2) $('cmpB').value = months[1];
+
+  const budgetMonths = getBudgetSelectableMonths(allExpenses);
+  const budgetSel = $('budgetMonth');
+  if (budgetSel) {
+    const cur = budgetSel.value;
+    budgetSel.innerHTML = budgetMonths.map((m) =>
+      `<option value="${m}">${formatBudgetMonthLabel(m)}</option>`
+    ).join('');
+    if (cur && budgetMonths.includes(cur)) budgetSel.value = cur;
+  }
 }
 
 function renderSubcats(cat) {
@@ -158,13 +207,71 @@ function renderHistory() {
   });
 }
 
+async function renderAnalysisBudget(ym) {
+  const month = ym || $('analysisMonth').value;
+  try {
+    const budgets = await fetchBudgets(supabase, month);
+    renderAnalysisBudgetEl($('analysisBudget'), month, allExpenses, budgets);
+  } catch {
+    $('analysisBudget').innerHTML = '<div class="empty-hint">載入預算失敗</div>';
+  }
+}
+
+function renderAnalysis() {
+  const ym = $('analysisMonth').value;
+  const list = allExpenses.filter((e) => e.date.startsWith(ym));
+  renderAnalysisBudget(ym);
+  renderPie(list);
+  renderSubcatAnalysis(ym, $('subcatAnalysisCat').value, allExpenses);
+  renderBar(allExpenses);
+}
+
+function renderCompare() {
+  const mA = $('cmpA').value;
+  const mB = $('cmpB').value;
+  if (mA === mB) {
+    showToast('請選擇不同月份');
+    return;
+  }
+  $('compareResult').innerHTML = buildCompareHtml(mA, mB, allExpenses);
+}
+
+async function loadBudgetForm() {
+  const month = $('budgetMonth').value || todayStr().slice(0, 7);
+  await loadBudgetsForMonth(month);
+  renderBudgetFormEl($('budgetForm'), allBudgets);
+  renderBudgetProgressEl($('budgetProgress'), month, allExpenses, allBudgets);
+}
+
+async function saveBudgets() {
+  const month = $('budgetMonth').value;
+  const budgets = readBudgetFormValues();
+  showLoading(true);
+  try {
+    await saveBudgetsToDb(supabase, currentUser.id, month, budgets);
+    await loadBudgetsForMonth(month);
+    if (month === todayStr().slice(0, 7)) updateSummary();
+    renderBudgetProgressEl($('budgetProgress'), month, allExpenses, allBudgets);
+    renderAnalysisBudget(month);
+    showToast('預算已儲存');
+  } catch (err) {
+    showToast('儲存失敗：' + err.message);
+  } finally {
+    showLoading(false);
+  }
+}
+
 async function loadAll() {
   showLoading(true);
   try {
+    const ym = todayStr().slice(0, 7);
     await fetchExpenses();
+    await loadBudgetsForMonth(ym);
     updateSummary();
-    populateMonthSelector();
+    populateMonthSelectors();
     renderHistory();
+    renderAnalysis();
+    await loadBudgetForm();
   } catch (err) {
     showToast('載入失敗：' + err.message);
   } finally {
@@ -233,6 +340,8 @@ function switchPage(name, btn) {
   $(`page-${name}`).classList.add('active');
   btn.classList.add('active');
   if (name === 'history') renderHistory();
+  if (name === 'analysis') renderAnalysis();
+  if (name === 'budget') loadBudgetForm();
 }
 
 async function sendOtp() {
@@ -248,7 +357,10 @@ async function sendOtp() {
 
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: true },
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: window.location.origin,
+    },
   });
 
   btn.disabled = false;
@@ -264,8 +376,7 @@ async function sendOtp() {
   $('emailStep').classList.add('hidden');
   $('otpStep').classList.remove('hidden');
   $('loginOtp').value = '';
-  $('loginOtp').focus();
-  showToast('驗證碼已寄出，請查收 Email');
+  showToast('登入信已寄出，請到信箱點確認連結');
 }
 
 async function verifyOtp() {
@@ -301,6 +412,7 @@ async function signOut() {
   await supabase.auth.signOut();
   currentUser = null;
   allExpenses = [];
+  allBudgets = {};
   showLogin(true);
 }
 
@@ -333,6 +445,13 @@ function bindEvents() {
   $('logoutBtn').addEventListener('click', signOut);
   $('submitBtn').addEventListener('click', submitExpense);
   $('historyMonth').addEventListener('change', renderHistory);
+  $('analysisMonth').addEventListener('change', renderAnalysis);
+  $('subcatAnalysisCat').addEventListener('change', () => {
+    renderSubcatAnalysis($('analysisMonth').value, $('subcatAnalysisCat').value, allExpenses);
+  });
+  $('compareBtn').addEventListener('click', renderCompare);
+  $('budgetMonth').addEventListener('change', loadBudgetForm);
+  $('saveBudgetBtn').addEventListener('click', saveBudgets);
 
   document.querySelectorAll('#catPills .cat-pill').forEach((pill) => {
     pill.addEventListener('click', () => {

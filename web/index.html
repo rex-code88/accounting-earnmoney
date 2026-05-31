@@ -20,7 +20,7 @@
     <div class="header-badge" style="display:inline-block;margin-bottom:16px">WALLET LOG</div>
     <h1>錢包日誌</h1>
     <p class="tagline">優雅記帳，掌握每一筆支出</p>
-    <p id="loginDesc">輸入 Email，收取驗證碼即可登入。<br>每位使用者的資料完全獨立。</p>
+    <p id="loginDesc">輸入 Email，我們會寄<strong>確認連結</strong>到信箱。<br>點連結即可登入（每位使用者資料獨立）。</p>
     <div id="setupError" class="setup-error hidden"></div>
 
     <div id="emailStep">
@@ -28,16 +28,23 @@
         <label for="loginEmail">Email</label>
         <input type="email" id="loginEmail" placeholder="your@gmail.com" autocomplete="email">
       </div>
-      <button class="btn btn-primary" id="sendOtpBtn" type="button">寄送驗證碼</button>
+      <button class="btn btn-primary" id="sendOtpBtn" type="button">寄送登入連結</button>
     </div>
 
     <div id="otpStep" class="hidden">
-      <p class="otp-hint">驗證碼已寄至 <strong id="otpEmailDisplay"></strong></p>
-      <div class="form-group" style="text-align:left;margin-bottom:12px">
-        <label for="loginOtp">6 位數驗證碼</label>
-        <input type="text" id="loginOtp" placeholder="123456" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-      </div>
-      <button class="btn btn-primary" id="verifyOtpBtn" type="button">確認登入</button>
+      <p class="otp-hint">登入信已寄至 <strong id="otpEmailDisplay"></strong><br><br>
+        請到信箱點 <strong>Confirm email address</strong>（確認連結），<br>
+        點完會自動回到錢包日誌並登入。<br>
+        <span style="font-size:.75rem;opacity:.85">（垃圾郵件匣也請看一下）</span>
+      </p>
+      <details style="text-align:left;margin-top:16px;font-size:.82rem;color:var(--muted)">
+        <summary style="cursor:pointer;color:var(--gold-l)">信裡有 6 位數？改用手動輸入</summary>
+        <div class="form-group" style="margin-top:12px;margin-bottom:8px">
+          <label for="loginOtp">6 位數驗證碼</label>
+          <input type="text" id="loginOtp" placeholder="123456" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        </div>
+        <button class="btn btn-primary" id="verifyOtpBtn" type="button" style="font-size:.9rem;padding:12px">確認登入</button>
+      </details>
       <button class="btn-link" id="backEmailBtn" type="button">← 換一個 Email</button>
     </div>
   </div>
@@ -74,6 +81,10 @@
         <div class="summary-item">
           <div class="summary-num" id="monthCount">-</div>
           <div class="summary-lbl">本月筆數</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-num" id="budgetRemain">-</div>
+          <div class="summary-lbl">預算剩餘</div>
         </div>
       </div>
     </div>
@@ -130,6 +141,72 @@
     </div>
   </section>
 
+  <section id="page-analysis" class="page">
+    <div class="card" style="padding:14px 18px">
+      <div class="filter-row" style="margin-bottom:0">
+        <label style="margin:0;white-space:nowrap;color:var(--text-muted);font-size:.78rem">分析月份</label>
+        <select id="analysisMonth"></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">預算執行概況</div>
+      <div id="analysisBudget"><div class="empty-hint">尚未設定本月預算</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">分類佔比</div>
+      <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">子分類分析</div>
+      <div class="filter-row">
+        <select id="subcatAnalysisCat">
+          <option value="食">食</option>
+          <option value="住">住</option>
+          <option value="行">行</option>
+          <option value="娛樂">娛樂</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+      <div class="chart-wrap-sm"><canvas id="subcatChart"></canvas></div>
+      <div id="subcatTable"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">近 6 個月趨勢</div>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">多期比較</div>
+      <div class="period-row" style="margin-bottom:12px">
+        <select id="cmpA"></select>
+        <span style="color:var(--text-muted);font-size:.82rem">vs</span>
+        <select id="cmpB"></select>
+        <button class="btn btn-primary btn-inline" id="compareBtn" type="button">比較</button>
+      </div>
+      <div id="compareResult"></div>
+    </div>
+  </section>
+
+  <section id="page-budget" class="page">
+    <div class="card">
+      <div class="card-title">月預算設定</div>
+      <p class="hint-text">可設定<strong>本月起至未來三個月</strong>的各分類預算（選填）。留空表示不設預算。</p>
+      <div class="filter-row">
+        <select id="budgetMonth"></select>
+      </div>
+      <div id="budgetForm"></div>
+      <button class="btn btn-primary" id="saveBudgetBtn" type="button" style="margin-top:14px">儲存預算</button>
+    </div>
+    <div class="card">
+      <div class="card-title">預算執行狀況</div>
+      <div id="budgetProgress"><div class="empty-hint">請先設定預算</div></div>
+    </div>
+  </section>
+
   <nav class="bottom-nav">
     <button class="nav-btn active" type="button" data-page="add">
       <svg viewBox="0 0 24 24" fill="none" stroke="#8a8278" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
@@ -138,6 +215,14 @@
     <button class="nav-btn" type="button" data-page="history">
       <svg viewBox="0 0 24 24" fill="none" stroke="#8a8278" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
       記錄
+    </button>
+    <button class="nav-btn" type="button" data-page="analysis">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#8a8278" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      分析
+    </button>
+    <button class="nav-btn" type="button" data-page="budget">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#8a8278" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><circle cx="7" cy="15" r="1"/></svg>
+      預算
     </button>
   </nav>
 </div>

@@ -1,4 +1,5 @@
 import { supabase, supabaseConfigured } from './supabase.js';
+import { initGA, trackEvent } from './ga.js';
 import {
   buildCompareHtml,
   renderBar,
@@ -319,6 +320,7 @@ async function submitExpense() {
   $('amount').value = '';
   $('notes').value = '';
   renderSubcats(category);
+  trackEvent('add_expense', { category, amount });
   showToast('記帳成功');
   await loadAll();
 }
@@ -516,8 +518,10 @@ async function onAuthReady(session) {
     return;
   }
 
+  const firstThisSession = !currentUser;
   currentUser = session.user;
   showLogin(false);
+  if (firstThisSession) trackEvent('login', { method: 'supabase' });
 
   const today = todayStr();
   $('expDate').value = today;
@@ -619,6 +623,7 @@ function showSetupError() {
 }
 
 async function init() {
+  initGA();
   bindEvents();
 
   if (!supabaseConfigured) {

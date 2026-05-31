@@ -410,6 +410,98 @@ function backToEmailStep() {
   pendingEmail = '';
 }
 
+function switchLoginMethod(method) {
+  document.querySelectorAll('.login-tab').forEach((t) => {
+    t.classList.toggle('active', t.dataset.method === method);
+  });
+  $('passwordMethod').classList.toggle('hidden', method !== 'password');
+  $('linkMethod').classList.toggle('hidden', method !== 'link');
+}
+
+async function passwordLogin() {
+  const email = $('pwEmail').value.trim();
+  const password = $('pwPassword').value;
+  if (!email || !email.includes('@')) {
+    showToast('請輸入有效的 Email');
+    return;
+  }
+  if (!password) {
+    showToast('請輸入密碼');
+    return;
+  }
+
+  const btn = $('pwLoginBtn');
+  btn.disabled = true;
+  showLoading(true);
+
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+  btn.disabled = false;
+  showLoading(false);
+
+  if (error) {
+    showToast('登入失敗：帳號或密碼錯誤。首次使用請改用 Email 連結登入');
+  }
+}
+
+function openAccountModal() {
+  if (!currentUser) return;
+  $('accountEmailLine').textContent = `目前登入：${currentUser.email}`;
+  $('acctName').value = currentUser.user_metadata?.display_name || '';
+  $('acctPassword').value = '';
+  $('acctPassword2').value = '';
+  $('accountModal').classList.remove('hidden');
+}
+
+function closeAccountModal() {
+  $('accountModal').classList.add('hidden');
+}
+
+async function saveAccount() {
+  const name = $('acctName').value.trim();
+  const pw = $('acctPassword').value;
+  const pw2 = $('acctPassword2').value;
+
+  if (pw || pw2) {
+    if (pw.length < 6) {
+      showToast('密碼至少需 6 碼');
+      return;
+    }
+    if (pw !== pw2) {
+      showToast('兩次輸入的密碼不一致');
+      return;
+    }
+  }
+
+  const payload = { data: { display_name: name } };
+  if (pw) {
+    payload.password = pw;
+    payload.data.has_password = true;
+  }
+
+  showLoading(true);
+  const { data, error } = await supabase.auth.updateUser(payload);
+  showLoading(false);
+
+  if (error) {
+    showToast('儲存失敗：' + error.message);
+    return;
+  }
+
+  if (data?.user) currentUser = data.user;
+  applyDisplayName();
+  closeAccountModal();
+  showToast(pw ? '已儲存，下次可用 Email + 密碼登入' : '已儲存');
+}
+
+function applyDisplayName() {
+  const name = currentUser?.user_metadata?.display_name;
+  const today = todayStr();
+  $('headerDate').textContent = name
+    ? `${name} · ${formatDateLabel(today)}`
+    : formatDateLabel(today);
+}
+
 async function signOut() {
   await supabase.auth.signOut();
   currentUser = null;
@@ -431,9 +523,13 @@ async function onAuthReady(session) {
   $('expDate').value = today;
   $('expDate').max = today;
   $('expDate').removeAttribute('min');
-  $('headerDate').textContent = formatDateLabel(today);
+  applyDisplayName();
   renderSubcats('食');
   await loadAll();
+
+  if (!currentUser.user_metadata?.has_password) {
+    showToast('建議到右上角「帳號」設定密碼，下次可直接登入');
+  }
 }
 
 function bindEvents() {
@@ -446,6 +542,23 @@ function bindEvents() {
   $('loginOtp').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') verifyOtp();
   });
+
+  document.querySelectorAll('.login-tab').forEach((tab) => {
+    tab.addEventListener('click', () => switchLoginMethod(tab.dataset.method));
+  });
+  $('toLinkBtn').addEventListener('click', () => switchLoginMethod('link'));
+  $('pwLoginBtn').addEventListener('click', passwordLogin);
+  $('pwPassword').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') passwordLogin();
+  });
+
+  $('accountBtn').addEventListener('click', openAccountModal);
+  $('closeAccountBtn').addEventListener('click', closeAccountModal);
+  $('saveAccountBtn').addEventListener('click', saveAccount);
+  $('accountModal').addEventListener('click', (e) => {
+    if (e.target === $('accountModal')) closeAccountModal();
+  });
+
   $('logoutBtn').addEventListener('click', signOut);
   $('submitBtn').addEventListener('click', submitExpense);
 
@@ -491,9 +604,9 @@ function bindEvents() {
 
 function showSetupError() {
   showLogin(true);
-  $('emailStep').classList.add('hidden');
-  $('otpStep').classList.add('hidden');
-  $('loginDesc').classList.add('hidden');
+  $('loginTabs').classList.add('hidden');
+  $('passwordMethod').classList.add('hidden');
+  $('linkMethod').classList.add('hidden');
   $('setupError').classList.remove('hidden');
   $('setupError').innerHTML = `
     <strong>尚未設定 Supabase</strong><br><br>

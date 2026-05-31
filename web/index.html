@@ -20,32 +20,55 @@
     <div class="header-badge" style="display:inline-block;margin-bottom:16px">WALLET LOG</div>
     <h1>錢包日誌</h1>
     <p class="tagline">優雅記帳，掌握每一筆支出</p>
-    <p id="loginDesc">輸入 Email，我們會寄<strong>確認連結</strong>到信箱。<br>點連結即可登入（每位使用者資料獨立）。</p>
     <div id="setupError" class="setup-error hidden"></div>
 
-    <div id="emailStep">
-      <div class="form-group" style="text-align:left;margin-bottom:12px">
-        <label for="loginEmail">Email</label>
-        <input type="email" id="loginEmail" placeholder="your@gmail.com" autocomplete="email">
-      </div>
-      <button class="btn btn-primary" id="sendOtpBtn" type="button">寄送登入連結</button>
+    <div class="login-tabs" id="loginTabs">
+      <button class="login-tab active" type="button" data-method="password">密碼登入</button>
+      <button class="login-tab" type="button" data-method="link">Email 連結登入</button>
     </div>
 
-    <div id="otpStep" class="hidden">
-      <p class="otp-hint">登入信已寄至 <strong id="otpEmailDisplay"></strong><br><br>
-        請到信箱點 <strong>Confirm email address</strong>（確認連結），<br>
-        點完會自動回到錢包日誌並登入。<br>
-        <span style="font-size:.75rem;opacity:.85">（垃圾郵件匣也請看一下）</span>
-      </p>
-      <details style="text-align:left;margin-top:16px;font-size:.82rem;color:var(--muted)">
-        <summary style="cursor:pointer;color:var(--gold-l)">信裡有 6 位數？改用手動輸入</summary>
-        <div class="form-group" style="margin-top:12px;margin-bottom:8px">
-          <label for="loginOtp">6 位數驗證碼</label>
-          <input type="text" id="loginOtp" placeholder="123456" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+    <!-- 密碼登入 -->
+    <div id="passwordMethod">
+      <div class="form-group" style="text-align:left;margin-bottom:12px">
+        <label for="pwEmail">Email</label>
+        <input type="email" id="pwEmail" placeholder="your@gmail.com" autocomplete="email">
+      </div>
+      <div class="form-group" style="text-align:left;margin-bottom:12px">
+        <label for="pwPassword">密碼</label>
+        <input type="password" id="pwPassword" placeholder="請輸入密碼" autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary" id="pwLoginBtn" type="button">登入</button>
+      <p class="login-switch-hint">首次使用或忘記密碼？<button type="button" class="btn-link-inline" id="toLinkBtn">改用 Email 連結登入</button></p>
+    </div>
+
+    <!-- Email 連結登入 -->
+    <div id="linkMethod" class="hidden">
+      <p id="loginDesc">輸入 Email，我們會寄<strong>確認連結</strong>到信箱。<br>點連結即可登入。登入後可在右上角<strong>帳號</strong>設定密碼，之後就能用密碼登入。</p>
+
+      <div id="emailStep">
+        <div class="form-group" style="text-align:left;margin-bottom:12px">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" placeholder="your@gmail.com" autocomplete="email">
         </div>
-        <button class="btn btn-primary" id="verifyOtpBtn" type="button" style="font-size:.9rem;padding:12px">確認登入</button>
-      </details>
-      <button class="btn-link" id="backEmailBtn" type="button">← 換一個 Email</button>
+        <button class="btn btn-primary" id="sendOtpBtn" type="button">寄送登入連結</button>
+      </div>
+
+      <div id="otpStep" class="hidden">
+        <p class="otp-hint">登入信已寄至 <strong id="otpEmailDisplay"></strong><br><br>
+          請到信箱點 <strong>Confirm email address</strong>（確認連結），<br>
+          點完會自動回到錢包日誌並登入。<br>
+          <span style="font-size:.75rem;opacity:.85">（垃圾郵件匣也請看一下）</span>
+        </p>
+        <details style="text-align:left;margin-top:16px;font-size:.82rem;color:var(--muted)">
+          <summary style="cursor:pointer;color:var(--gold-l)">信裡有 6 位數？改用手動輸入</summary>
+          <div class="form-group" style="margin-top:12px;margin-bottom:8px">
+            <label for="loginOtp">6 位數驗證碼</label>
+            <input type="text" id="loginOtp" placeholder="123456" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+          </div>
+          <button class="btn btn-primary" id="verifyOtpBtn" type="button" style="font-size:.9rem;padding:12px">確認登入</button>
+        </details>
+        <button class="btn-link" id="backEmailBtn" type="button">← 換一個 Email</button>
+      </div>
     </div>
   </div>
 </section>
@@ -61,12 +84,36 @@
           <div class="header-subtitle" id="headerDate"></div>
         </div>
       </div>
-      <button class="btn-logout" id="logoutBtn" type="button">登出</button>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="btn-logout" id="accountBtn" type="button">帳號</button>
+        <button class="btn-logout" id="logoutBtn" type="button">登出</button>
+      </div>
     </div>
   </header>
 
   <div id="loading"><div class="spinner"></div></div>
   <div id="toast"></div>
+
+  <div id="accountModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="card-title">帳號設定</div>
+      <p class="hint-text" id="accountEmailLine"></p>
+      <div class="form-group">
+        <label for="acctName">顯示名稱（選填）</label>
+        <input type="text" id="acctName" placeholder="例：小明">
+      </div>
+      <div class="form-group">
+        <label for="acctPassword">設定 / 變更密碼</label>
+        <input type="password" id="acctPassword" placeholder="至少 6 碼" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label for="acctPassword2">再次輸入密碼</label>
+        <input type="password" id="acctPassword2" placeholder="再次輸入密碼" autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary" id="saveAccountBtn" type="button">儲存</button>
+      <button class="btn-link" id="closeAccountBtn" type="button">關閉</button>
+    </div>
+  </div>
 
   <section id="page-add" class="page active">
     <div class="hero-card">

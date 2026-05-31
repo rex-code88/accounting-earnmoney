@@ -281,6 +281,38 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
 }
 .btn-link:hover { color: var(--gold-pale); }
 
+.login-tabs {
+  display: flex; gap: 6px; margin-bottom: 22px;
+  border: 1px solid var(--border-soft); border-radius: 999px; padding: 4px;
+}
+.login-tab {
+  flex: 1; border: none; background: transparent; cursor: pointer;
+  padding: 9px 8px; border-radius: 999px; font-size: .82rem; color: var(--text-muted);
+  font-family: var(--font-sans);
+}
+.login-tab.active {
+  color: var(--black); font-weight: 700;
+  background: linear-gradient(135deg, var(--gold-l), var(--gold-mid), #a8862a);
+}
+.login-switch-hint { font-size: .78rem; color: var(--text-muted); margin-top: 16px; margin-bottom: 0; }
+.btn-link-inline {
+  border: none; background: none; cursor: pointer; padding: 0;
+  color: var(--gold-l); font-size: .78rem; text-decoration: underline; font-family: var(--font-sans);
+}
+.btn-link-inline:hover { color: var(--gold-pale); }
+
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 600;
+  background: rgba(0,0,0,0.78); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 24px 20px;
+}
+.modal-box {
+  width: 100%; max-width: 400px;
+  background: var(--black-card); border: 1px solid var(--border);
+  border-radius: 6px; padding: 26px 22px;
+}
+.modal-box .btn-link { margin-top: 8px; }
+
 .hidden { display: none !important; }
 
 /* Budget */

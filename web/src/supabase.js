@@ -9,7 +9,10 @@ export const supabase = supabaseConfigured
   ? createClient(url, key, {
       auth: {
         detectSessionInUrl: true,
-        flowType: 'pkce',
+        persistSession: true,
+        autoRefreshToken: true,
+        // implicit：登入資訊放在跳轉網址，跨瀏覽器/裝置/App 內建瀏覽器點信連結都可登入
+        flowType: 'implicit',
       },
     })
   : null;

@@ -622,6 +622,19 @@ function showSetupError() {
   `;
 }
 
+function getUrlAuthError() {
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const query = new URLSearchParams(window.location.search);
+  const raw = hash.get('error_description') || query.get('error_description')
+    || hash.get('error') || query.get('error');
+  return raw ? decodeURIComponent(raw.replace(/\+/g, ' ')) : null;
+}
+
+function clearUrlParams() {
+  const clean = window.location.href.split('#')[0].split('?')[0];
+  window.history.replaceState({}, '', clean);
+}
+
 async function init() {
   initGA();
   bindEvents();
@@ -629,6 +642,13 @@ async function init() {
   if (!supabaseConfigured) {
     showSetupError();
     return;
+  }
+
+  const urlErr = getUrlAuthError();
+  if (urlErr) {
+    clearUrlParams();
+    switchLoginMethod('link');
+    showToast(`登入連結失效：${urlErr}。請重新寄送登入連結`);
   }
 
   const { data: { session } } = await supabase.auth.getSession();
